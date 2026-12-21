@@ -81,3 +81,36 @@ impl Index {
         Ok(())
     }
 }
+
+/// 人物行迹包括本尊的身份、面貌和果位变化。冒充他人的演员不改变本尊的经历。
+impl crate::Journey {
+    pub fn identities(
+        &self,
+        who: crate::Person,
+    ) -> impl Iterator<Item = (SceneRef, Event, &'static str)> + '_ {
+        self.events().filter(move |&(_, event, _)| match event {
+            Event::转身(p, ..) | Event::易容(_, p, _) | Event::复貌(_, p) | Event::授职(p, _) => {
+                p == who
+            }
+            Event::箍落 => who == crate::Person::悟空,
+            _ => false,
+        })
+    }
+
+    /// 点出实际施法者。易容和复貌均归在七十二变之下。
+    pub fn art_history(
+        &self,
+        art: crate::Art,
+    ) -> impl Iterator<Item = (SceneRef, crate::Person, Event, &'static str)> + '_ {
+        use crate::{Art, Person};
+        self.events().filter_map(move |(at, event, source)| {
+            let (who, a) = match event {
+                Event::习得(p, a) | Event::施展(p, a) => (p, a),
+                Event::念紧箍咒 => (Person::唐僧, Art::紧箍咒),
+                Event::易容(p, ..) | Event::复貌(p, _) => (p, Art::七十二变),
+                _ => return None,
+            };
+            (art == a).then_some((at, who, event, source))
+        })
+    }
+}

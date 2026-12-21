@@ -31,6 +31,16 @@ fn inclusive_ranges_and_trace_have_distinct_outputs() {
     assert!(trace.contains("悟空〔离队〕"));
     assert!(read(&["state", "78"]).contains("唐僧〔同行·悟空相〕"));
     assert!(read(&["threads", "柳叶"]).contains("第75回"));
+    let glimpse = read(&["person", "唐僧"]);
+    assert!(glimpse.contains("易容(悟空, 唐僧, 悟空)"));
+    assert!(glimpse.contains("复貌(悟空, 唐僧)"));
+    assert!(glimpse.contains("修习　紧箍咒、心经"));
+    let spells = read(&["art", "七十二变"]);
+    assert!(spells.contains("习得(悟空, 七十二变)"));
+    assert!(spells.contains("易容(悟空, 唐僧, 悟空)"));
+    let test = read(&["omit", "15.4.2"]);
+    assert!(test.contains("又执行 808 条指令"));
+    assert!(test.contains("第75回第3幕"));
     assert_eq!(read(&["trials"]).lines().count(), 81);
     assert!(read(&["treasure", "紧箍"]).contains("悟空 → 脱落"));
     assert!(read(&["find", "芭蕉扇"]).contains("芭蕉扇"));
@@ -48,6 +58,11 @@ fn invalid_queries_fail_before_producing_any_output() {
         &["read", "..3"],
         &["trace", "87..101"],
         &["find", "  "],
+        &["person", "观音"],
+        &["art", "金箍棒"],
+        &["omit", "27.5.3."],
+        &["omit", "27.5.0"],
+        &["omit", "9999.1.1"],
         &["treasure", "孙悟空"],
         &["verify", "anything"],
         &["toc", "1", "2"],

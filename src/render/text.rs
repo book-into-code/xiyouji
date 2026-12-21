@@ -175,3 +175,38 @@ pub fn threads(out: &mut impl Write, book: &Journey, word: &str) -> Result<()> {
     }
     writeln!(out, "共 {count} 条因缘")
 }
+
+pub fn person(out: &mut impl Write, book: &Journey, who: crate::Person) -> Result<()> {
+    writeln!(out, "〔{who}〕")?;
+    for (at, _, source) in book.identities(who) {
+        writeln!(out, "{at}　{source}")?;
+    }
+    let learned = book
+        .end
+        .arts(who)
+        .map(|a| a.to_string())
+        .collect::<Vec<_>>();
+    writeln!(out, "修习　{}", learned.join("、"))
+}
+
+pub fn art(out: &mut impl Write, book: &Journey, what: crate::Art) -> Result<()> {
+    writeln!(out, "〔{what}〕")?;
+    for (at, _, _, source) in book.art_history(what) {
+        writeln!(out, "{at}　{source}")?;
+    }
+    Ok(())
+}
+
+pub fn rehearsal(out: &mut impl Write, t: &crate::Rehearsal) -> Result<()> {
+    use crate::Verdict::*;
+    writeln!(out, "{}　删去 {}", t.at, t.source)?;
+    if t.followed != 0 {
+        writeln!(out, "又执行 {} 条指令", t.followed)?;
+    }
+    match &t.verdict {
+        Rejected(why) => writeln!(out, "当场拒绝　{why}"),
+        Conflict(err) => writeln!(out, "后文冲突　{err}"),
+        Unfinished(why) => writeln!(out, "合卷未过　{why}"),
+        Consistent => writeln!(out, "现有检查全部通过"),
+    }
+}

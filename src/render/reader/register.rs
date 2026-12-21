@@ -1,5 +1,4 @@
 use super::{Event, Journey, PILGRIMS, Result, SceneRef, Write, esc, numeral};
-use crate::{Art, Person};
 
 pub(super) fn write(out: &mut impl Write, book: &Journey) -> Result<()> {
     writeln!(
@@ -38,13 +37,13 @@ pub(super) fn write(out: &mut impl Write, book: &Journey) -> Result<()> {
     writeln!(out, r#"</section><section id="cast"><h3>五圣行迹</h3>"#)?;
     for p in PILGRIMS {
         writeln!(out, r#"<details class="entry"><summary>{p}</summary>"#)?;
-        for (at, event, _) in book.events() {
+        for (at, event, _) in book.identities(p) {
             let label = match event {
-                Event::转身(q, a, b) if p == q => format!("{a} → {b}"),
-                Event::易容(_, q, face) if p == q => format!("变作{face}模样"),
-                Event::复貌(_, q) if p == q => "恢复本相".to_string(),
-                Event::授职(q, rank) if p == q => format!("受封{rank}"),
-                Event::箍落 if p == Person::悟空 => "紧箍脱落".to_owned(),
+                Event::转身(_, a, b) => format!("{a} → {b}"),
+                Event::易容(_, _, face) => format!("变作{face}模样"),
+                Event::复貌(..) => "恢复本相".to_string(),
+                Event::授职(_, rank) => format!("受封{rank}"),
+                Event::箍落 => "紧箍脱落".to_owned(),
                 _ => continue,
             };
             row(out, at, &label)?;
@@ -58,12 +57,16 @@ pub(super) fn write(out: &mut impl Write, book: &Journey) -> Result<()> {
                 out,
                 r#"<details class="entry"><summary>{art}<small>{p}</small></summary>"#
             )?;
-            for (at, event, _) in book.events() {
+            for (at, who, event, _) in book.art_history(art) {
+                if p != who {
+                    continue;
+                }
                 let action = match event {
-                    Event::习得(q, a) if (p, art) == (q, a) => "习得",
-                    Event::施展(q, a) if (p, art) == (q, a) => "施展",
-                    Event::念紧箍咒 if (p, art) == (Person::唐僧, Art::紧箍咒) => "念咒",
-                    Event::易容(q, ..) if (p, art) == (q, Art::七十二变) => "易容",
+                    Event::习得(..) => "习得",
+                    Event::施展(..) => "施展",
+                    Event::念紧箍咒 => "念咒",
+                    Event::易容(..) => "易容",
+                    Event::复貌(..) => "复貌",
                     _ => continue,
                 };
                 row(out, at, &format!("{p} · {action}"))?;

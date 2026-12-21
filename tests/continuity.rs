@@ -347,3 +347,27 @@ fn the_last_trial_and_the_empty_bowl_cannot_be_skipped() {
     assert!(s.act(得宝(紧箍, "观音")).is_err());
     s.finish().unwrap();
 }
+
+#[test]
+fn the_spell_belongs_to_the_caster_even_when_the_target_borrows_a_face() {
+    use xiyouji::Art::{七十二变, 紧箍咒};
+    let book = run().unwrap();
+    let spells = book
+        .art_history(七十二变)
+        .filter(|&(at, _, _, _)| at.chapter == 78)
+        .map(|(_, p, e, _)| (p, e))
+        .collect::<Vec<_>>();
+    assert!(spells.contains(&(悟空, 易容(悟空, 唐僧, 悟空))));
+    assert!(spells.iter().all(|&(p, _)| p == 悟空));
+    let chants = book
+        .art_history(紧箍咒)
+        .filter(|&(_, p, e, _)| p == 唐僧 && e == 念紧箍咒)
+        .count();
+    assert_eq!(chants, book.end.chants() as usize);
+    let changed = book
+        .identities(唐僧)
+        .filter(|&(at, _, _)| at.chapter == 78)
+        .map(|(_, e, _)| e)
+        .collect::<Vec<_>>();
+    assert_eq!(changed, [易容(悟空, 唐僧, 悟空)]);
+}

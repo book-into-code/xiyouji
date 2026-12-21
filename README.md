@@ -19,7 +19,10 @@ cargo run --offline -- read 27..31
 cargo run --offline -- trace 34
 cargo run --offline -- state 30
 cargo run --offline -- find 芭蕉扇
+cargo run --offline -- person 悟空
+cargo run --offline -- art 七十二变
 cargo run --offline -- treasure 紫金铃
+cargo run --offline -- omit 27.5.3
 cargo run --offline -- threads 柳叶
 cargo run --offline -- trials
 cargo test --offline
@@ -120,7 +123,7 @@ cargo run --offline --quiet -- html > xiyouji.html
 
 [试演引擎](src/rehearsal.rs)从上幕存档出发，执行到所选指令前。跳过它或换一条，继续按原来的顺序执行。它会区分当场被拒绝、后文第一次冲突、合卷未过和现有检查全部通过。每次试演独立进行，原书不变。
 
-例如删掉贬书送到悟空手里之后的那次离队，后面还能走过 46 条指令。直到第三十一回第五幕，悟空要归队时，程序才发现他根本没走。
+命令 `omit 27.5.3` 依次指定回、幕、指令号，全部从 1 开始。删掉贬书送到悟空手里之后的那次离队，后面还能走过 46 条指令。直到第三十一回第五幕，悟空要归队时，程序才发现他根本没走。
 
 ```rust
 use xiyouji::{run, Verdict};

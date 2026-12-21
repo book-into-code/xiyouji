@@ -11,6 +11,9 @@ const HELP: &str = "西游记　·　Rust 百回重述
   xiyouji state 27            查阅某回结束时的行程
   xiyouji toc                 列出目录
   xiyouji find 芭蕉扇         检索回目、地点、正文与事件
+  xiyouji person 悟空         追查身份、易容与果位
+  xiyouji art 七十二变        查看谁学过、谁在何处用过
+  xiyouji omit 27.5.3         试删第 27 回第 5 幕第 3 条并重放后文
   xiyouji treasure 紫金铃     按事件顺序查看宝物流转
   xiyouji threads [关键词]     追溯因缘的起点和结局
   xiyouji trials              逐项查阅八十一难
@@ -51,6 +54,41 @@ fn cli(args: &[String], out: &mut impl Write) -> io::Result<()> {
         "help" | "--help" | "-h" => writeln!(out, "{HELP}"),
         "toc" if arg.is_empty() => text::toc(out, &book),
         "trials" if arg.is_empty() => text::trials(out, &book),
+        "person" => {
+            let p = arg
+                .trim()
+                .parse()
+                .map_err(|_| input("请指定取经人，例如「悟空」"))?;
+            text::person(out, &book, p)
+        }
+        "art" => {
+            let a = arg
+                .trim()
+                .parse()
+                .map_err(|_| input("请指定法术，例如「七十二变」"))?;
+            text::art(out, &book, a)
+        }
+        "omit" => {
+            let error = || input("请指定有效的回.幕.指令序号，例如 27.5.3");
+            let mut parts = arg.split('.');
+            let n = parts
+                .next()
+                .and_then(|s| s.parse().ok())
+                .ok_or_else(error)?;
+            let k = parts
+                .next()
+                .and_then(|s| s.parse().ok())
+                .ok_or_else(error)?;
+            let i = parts
+                .next()
+                .and_then(|s| s.parse().ok())
+                .ok_or_else(error)?;
+            if parts.next().is_some() {
+                return Err(error());
+            }
+            let trial = book.rehearse(n, k, i, None).ok_or_else(error)?;
+            text::rehearsal(out, &trial)
+        }
         "treasure" => {
             let item = arg
                 .trim()
