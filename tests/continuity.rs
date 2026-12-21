@@ -120,3 +120,23 @@ fn the_fan_must_be_real_borrowed_and_eventually_returned() {
     s.act(挥扇(芭蕉扇, 49)).unwrap();
     assert_eq!(s.mountain(), Mountain::断根);
 }
+
+#[test]
+fn a_second_capture_undoes_the_rescue_at_little_thunderclap() {
+    let j = run().unwrap();
+    let chapter = j.record(65).unwrap();
+    assert_eq!(chapter.frames[1].state.status(悟空), 被擒);
+    assert_eq!(chapter.frames[2].state.status(悟空), 同行);
+    assert_eq!(chapter.frames[3].state.status(悟空), 被擒);
+    let s = j.after(65).unwrap();
+    assert_eq!(s.status(悟空), 同行);
+    for p in [唐僧, 八戒, 沙僧, 白龙马] {
+        assert_eq!(s.status(p), 被擒);
+    }
+    assert_eq!(s.owner(行李), Some("黄眉"));
+    let s = j.after(66).unwrap();
+    assert_eq!(s.owner(人种袋), Some("弥勒"));
+    assert_eq!(s.owner(金铙), Some("弥勒"));
+    assert_eq!(s.owner(行李), Some("八戒"));
+    assert!(xiyouji::PILGRIMS.iter().all(|&p| s.status(p) == 同行));
+}
