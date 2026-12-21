@@ -18,9 +18,11 @@ pub struct Scene {
     pub events: &'static [(Event, &'static str)],
 }
 
+/// 用位置、至少一条事件和至少一段正文写一幕，同时保留指令的源码。
+#[macro_export]
 macro_rules! 幕 {
     ($place:literal, [$($event:expr),+ $(,)?], $($text:literal),+ $(,)?) => {
-        crate::Scene {
+        $crate::Scene {
             place: $place,
             paragraphs: &[$($text),+],
             events: &[$(($event, stringify!($event))),+],
@@ -28,9 +30,11 @@ macro_rules! 幕 {
     };
 }
 
+/// 依次给出回次、短题、回目和各幕。
+#[macro_export]
 macro_rules! 回 {
     ($num:literal, $title:literal, $couplet:literal, $($scene:expr),+ $(,)?) => {
-        crate::Chapter {
+        $crate::Chapter {
             number: $num,
             title: $title,
             couplet: $couplet,
