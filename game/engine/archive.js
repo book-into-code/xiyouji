@@ -1,6 +1,9 @@
 import LightningFS from "@isomorphic-git/lightning-fs";
 import { UniverseRepo } from "./repository.js";
 
+export const WEB_SAVE_NOTE =
+  "浏览器按域名区分存档。新站无法读取旧站的分支。如果旧页面还开着，请在旧页点「世界 → 下载 Git bundle」备份。";
+
 export function archive(data, onChange) {
   let database, ready;
   const ensure = () => {

@@ -1,4 +1,5 @@
 import { atlasFor } from "./atlas.js";
+import { WEB_SAVE_NOTE } from "./archive.js";
 import { el, btn, txt, sub, row } from "./dom.js";
 import { showSource } from "./reader.js";
 import { editorPanel, diffRows } from "./source.js";
@@ -92,6 +93,7 @@ export function workbench(ctx) {
         ),
         txt("此设备的独立 Git 仓库。导出包含全部分支和重建源码，清理站点数据前请先备份。", "muted"),
       );
+      if (!native()) body.append(txt(WEB_SAVE_NOTE, "rule"));
       for (const branch of items) {
         const active = selected.ref === branch.ref;
         const parent = items.find((b) => b.ref === branch.parent);

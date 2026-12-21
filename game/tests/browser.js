@@ -74,6 +74,9 @@ try {
   assert.match(await text("#place"), /花果山/);
   await assess();
   await snap("beginning");
+  await click("#help");
+  assert.match(await text("#body"), /新站无法读取旧站的分支/);
+  await click("#close");
   await click("#next");
   await page.waitForFunction(() => document.querySelector("#step").textContent === "2 / 1331");
   assert.equal(await text("#step"), "2 / 1331");
@@ -138,6 +141,7 @@ try {
   await click("#save");
   await page.locator(".branch.current").waitFor();
   await snap("worlds");
+  assert.match(await text("#body"), /旧页点「世界 → 下载 Git bundle」/);
   assert.equal(await page.locator(".branch").count(), 3);
   const [download] = await Promise.all([page.waitForEvent("download"), click("#bundle")]);
   const file = path.join(downloads, "xiyouji.bundle");

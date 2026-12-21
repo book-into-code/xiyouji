@@ -14,6 +14,8 @@
 
 **[进入三维西行](https://books-as-code.github.io/xiyouji/play/)**　[一分钟看完取经路](https://books-as-code.github.io/xiyouji/play/?speed=32) · [劫变挑战](https://books-as-code.github.io/xiyouji/play/?challenge=3) · [读悟空离队的源码](https://books-as-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=source) · [试玩第二本《潮灯》](https://books-as-code.github.io/xiyouji/play/lantern/)
 
+**网页存档**　新站无法读取旧域名下的分支。旧页面若仍开着，请在旧页点「世界 → 下载 Git bundle」。[查看备份和克隆方法](game/README.md#平行世界与-git)
+
 [![万象西行，队伍走到火焰山以东](docs/west.webp)](https://books-as-code.github.io/xiyouji/play/?chapter=59&pause)
 
 ## 万象西行

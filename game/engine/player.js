@@ -1,5 +1,5 @@
 import { $, all, el, btn, txt, sub, row, panels, toast } from "./dom.js";
-import { archive } from "./archive.js";
+import { archive, WEB_SAVE_NOTE } from "./archive.js";
 import { Timeline } from "./timeline.js";
 import { native, handoff, call } from "./bridge.js";
 import { workbench } from "./workbench.js";
@@ -268,8 +268,9 @@ export async function play({ data, replay, view, adapter: a }) {
       txt("六次事件将被抹去。用三张护符留下必不可少的事件，守住全部合卷条件。挑战中不能跳过劫变。"),
       sub("分出一个世界"),
       txt(
-        "在任意事件修改或跳过 Rust 规则，预演后保存为真正的 Git 分支。在「世界」导出整本书与分支。浏览器本地存档随站点数据一起清除。",
+        "修改或跳过事件，先预演，再保存为 Git 分支。可在「世界」导出整本书与全部分支。清除站点数据前请先备份。",
       ),
+      ...(native() ? [] : [txt(WEB_SAVE_NOTE, "rule")]),
       row(
         btn("开始挑战", game.startScreen, "dark"),
         btn("查看源码", () => desk.source(sim.index)),
