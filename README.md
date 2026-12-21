@@ -6,6 +6,8 @@
 
 **全书完结** · 二十卷一百回，501 幕，八十一难。67 件宝物可追溯，175 条因缘均有交代。从花果山第一声石响，到悟空抬手摸了摸额头，正文 71,578 字符（含标点）。
 
+**在线看图**　[西游演算](https://pocket-nexus.github.io/xiyouji/)：人物、法宝、八十一难、因果、总谱，点到哪里都能就近读原文；「天书」把底层的 Rust 源码逐段摊开。另有[在线阅读器](https://pocket-nexus.github.io/xiyouji/reader.html)。
+
 **直接阅读**　[离线阅读器](https://github.com/pocket-nexus/xiyouji/releases/download/v1.0.0/xiyouji.html) · [EPUB 电子书](https://github.com/pocket-nexus/xiyouji/releases/download/v1.0.0/xiyouji.epub) · [纯文本](https://github.com/pocket-nexus/xiyouji/releases/download/v1.0.0/xiyouji.txt) · [发行说明与校验值](https://github.com/pocket-nexus/xiyouji/releases/tag/v1.0.0)
 
 下载 HTML 后用浏览器打开，点「试演 → 人物身份 → 删去这步」，看悟空若从未离队，哪一回会出错。想知道书里的事件怎样约束后文，可以直接读 [DSL 设计](#dsl-设计)。
@@ -55,6 +57,43 @@ cargo run --offline --quiet -- read all > xiyouji.txt
 <summary>展开看第一回书页</summary>
 
 ![离线阅读器，第一回「水帘后面有座桥」](docs/reader.png)
+
+</details>
+
+## 西游演算
+
+[在线版](https://pocket-nexus.github.io/xiyouji/)由 `main` 分支自动构建。本地运行：
+
+```sh
+cargo run --offline --release --bin atlas
+cargo run --offline --release --bin atlas -- export xiyouji-atlas.html
+```
+
+第一行在 `127.0.0.1:7878` 起一个本地服务，第二行输出单文件静态页，断网也能打开。页面数据和源码片段都在构建时从库里取出：改了剧情或规则，重新运行就会更新。
+
+- **人物** 是首页。五位取经人各有一本账：被擒、负伤、离队、变虎，一次一张卡，配原文、难簿上记作第几难、后来怎么脱身、同时落难的还有谁。下面是神通、行囊、身份变化和全书行迹。
+- **法宝** 是 67 件宝物的图鉴：每件经过谁的手、在谁手里多久，以及人宝关系网。
+- **八十一难** 九难一组，每难附一句原文。
+- **因果** 把 175 条伏笔画成从埋下到收束的红线。
+- **总谱** 一列一幕，把 501 幕里的难簿、人物处境、神通和宝物持有排成一张谱。
+- **天书** 摊开库里的原样源码：`幕!` 宏、`names!` 生成的枚举、`enum Event`、`struct State`、`State::act` 的每一支 `match`、`Status::permits`、编译期的 `assert_abilities`、几处机关、`State::finish` 和 `Journey::rehearse`。代码旁标着它在书里管着的东西，拖动书页可以看任意一回结束时 `State` 的每个字段。
+
+点页面里的任何一回、一件宝物或一个人名，右侧会抽出一卷侧卷，当前页面原地不动。侧卷里读那一幕原文，朱批所指的段落已经标出，可以往前、往后接着读，也可以从侧卷里继续点下去。顶上的来路记着走过的每一卷，‹ 退回上一卷，Esc 收起；要真正跳转，点「整页打开」。
+
+![人物页：点悟空第二次被擒，侧卷展开第三十三回原文](docs/atlas-people.webp)
+
+![天书：拖到第二十七回结束时，State 的每个字段与改动它的指令](docs/atlas-rust.webp)
+
+<details>
+<summary>展开看更多截图</summary>
+
+![天书·规则：State::act 中「转身」一支，旁注每条检查与改动](docs/atlas-act.webp)
+
+![法宝：紫金铃在第七十至七十一回间五度易手](docs/atlas-treasure.webp)
+
+![八十一难：九难一组，每难附一句原文](docs/atlas-trials.webp)
+
+![总谱：第二十七回第五幕，悟空接过贬书离队](docs/atlas-score.webp)
 
 </details>
 

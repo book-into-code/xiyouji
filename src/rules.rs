@@ -40,7 +40,8 @@ names! { pub enum Status {
 } }
 
 impl Status {
-    pub(crate) fn permits(self, who: Person, next: Self) -> bool {
+    /// 人物能否从当前身份或处境转为下一种。
+    pub fn permits(self, who: Person, next: Self) -> bool {
         use Person::*;
         use Status::*;
         matches!(
