@@ -223,3 +223,23 @@ fn borrowed_faces_leave_powers_and_possessions_alone() {
         assert_eq!(j.after(79).unwrap().appearance(p), p);
     }
 }
+
+#[test]
+fn weapons_used_as_models_are_recovered_by_their_owners() {
+    let j = run().unwrap();
+    for (weapon, teacher, prince) in [
+        (金箍棒, "悟空", "大王子"),
+        (九齿钉耙, "八戒", "二王子"),
+        (降妖宝杖, "沙僧", "三王子"),
+    ] {
+        let owners = j
+            .transfers(weapon)
+            .filter(|t| (88..=90).contains(&t.at.chapter))
+            .map(|t| t.to.unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(owners, [prince, "玉华王府铁厂", "黄狮精", teacher]);
+        let mut s = j.after(88).unwrap().clone();
+        assert!(s.act(动用(weapon, teacher)).is_err());
+        assert_eq!(j.after(90).unwrap().owner(weapon), Some(teacher));
+    }
+}
