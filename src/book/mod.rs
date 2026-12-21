@@ -41,6 +41,7 @@ macro_rules! 装订 {
     ($($volume:ident),+ $(,)?) => {
         $(mod $volume;)+
         pub static BOOK: &[&[Chapter]] = &[$($volume::CHAPTERS),+];
+        const _: () = crate::assert_abilities(BOOK);
     };
 }
 

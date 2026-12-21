@@ -6,6 +6,10 @@ macro_rules! names {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
         pub enum $name { $($v),+ }
 
+        impl $name {
+            pub const ALL: &'static [Self] = &[$(Self::$v),+];
+        }
+
         impl std::str::FromStr for $name {
             type Err = ();
             fn from_str(name: &str) -> Result<Self, Self::Err> {

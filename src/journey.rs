@@ -1,3 +1,4 @@
+use crate::abilities::Abilities;
 use crate::{
     Art, Chapter, Event, Mountain, Orchard, PILGRIMS, Person, Rank, Scene, Status, Sutras, Treasure,
 };
@@ -10,7 +11,7 @@ use std::fmt;
 pub struct State {
     people: BTreeMap<Person, Status>,
     faces: BTreeMap<Person, (Person, Person)>,
-    arts: BTreeSet<(Person, Art)>,
+    arts: Abilities,
     owners: BTreeMap<Treasure, &'static str>,
     trapped: BTreeMap<Treasure, &'static str>,
     threads: BTreeSet<&'static str>,
@@ -29,7 +30,7 @@ impl Default for State {
         Self {
             people: PILGRIMS.into_iter().map(|p| (p, Status::未现)).collect(),
             faces: BTreeMap::new(),
-            arts: BTreeSet::new(),
+            arts: Abilities::new(),
             owners: BTreeMap::new(),
             trapped: BTreeMap::new(),
             threads: BTreeSet::new(),
@@ -60,15 +61,16 @@ impl State {
         &self.owners
     }
     pub fn arts(&self, who: Person) -> impl Iterator<Item = Art> + '_ {
-        self.arts
+        Art::ALL
             .iter()
-            .filter_map(move |&(p, art)| (who == p).then_some(art))
+            .copied()
+            .filter(move |&a| self.arts.knows(who, a))
     }
     pub fn inside(&self, item: Treasure) -> Option<&'static str> {
         self.trapped.get(&item).copied()
     }
     pub fn knows(&self, who: Person, art: Art) -> bool {
-        self.arts.contains(&(who, art))
+        self.arts.knows(who, art)
     }
     pub fn pending(&self) -> &BTreeSet<&'static str> {
         &self.threads
@@ -103,13 +105,6 @@ impl State {
         }
     }
 
-    fn check_art(&self, p: Person, art: Art) -> Result<(), String> {
-        if !self.knows(p, art) {
-            return Err(format!("{p}尚未学会{art}"));
-        }
-        Ok(())
-    }
-
     fn sutra_step(&mut self, next: Sutras) -> Result<(), String> {
         use Sutras::*;
         match (self.sutras, next) {
@@ -132,6 +127,14 @@ impl State {
         use Person::*;
         use Status::*;
         use Treasure::*;
+        if let Some((who, art)) = event.technique() {
+            if self.status(who) == 未现 {
+                return Err(format!("{who}尚未出场，不能修习或施展{art}"));
+            }
+            if let Err(reason) = self.arts.apply(event) {
+                return Err(format!("{who}{reason}{art}"));
+            }
+        }
         match event {
             转身(who, old, new) => {
                 let current = self.status(who);
@@ -146,7 +149,6 @@ impl State {
                 self.people.insert(who, new);
             }
             易容(caster, who, face) => {
-                self.check_art(caster, Art::七十二变)?;
                 if self.status(who) == 未现
                     || self.status(face) == 未现
                     || who == face
@@ -162,12 +164,7 @@ impl State {
                 }
                 self.faces.remove(&who);
             }
-            习得(who, art) => {
-                if self.status(who) == 未现 || !self.arts.insert((who, art)) {
-                    return Err(format!("{who}此时不能再学{art}"));
-                }
-            }
-            施展(who, art) => self.check_art(who, art)?,
+            习得(..) | 施展(..) => {}
             得宝(item, to) => {
                 if to.trim().is_empty()
                     || self.owners.contains_key(&item)
@@ -286,7 +283,6 @@ impl State {
             }
             念紧箍咒 => {
                 self.holds(紧箍, "悟空")?;
-                self.check_art(唐僧, Art::紧箍咒)?;
                 self.chants = self.chants.checked_add(1).ok_or("诵咒次数过多")?;
             }
             取经(next) => self.sutra_step(next)?,

@@ -102,14 +102,8 @@ impl crate::Journey {
         &self,
         art: crate::Art,
     ) -> impl Iterator<Item = (SceneRef, crate::Person, Event, &'static str)> + '_ {
-        use crate::{Art, Person};
         self.events().filter_map(move |(at, event, source)| {
-            let (who, a) = match event {
-                Event::习得(p, a) | Event::施展(p, a) => (p, a),
-                Event::念紧箍咒 => (Person::唐僧, Art::紧箍咒),
-                Event::易容(p, ..) | Event::复貌(p, _) => (p, Art::七十二变),
-                _ => return None,
-            };
+            let (who, a) = event.technique()?;
             (art == a).then_some((at, who, event, source))
         })
     }
