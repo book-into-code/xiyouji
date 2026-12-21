@@ -325,6 +325,13 @@ impl State {
         if !self.hoop_released {
             return Err("悟空的紧箍尚未脱落".into());
         }
+        for &(item, expected) in crate::CLOSING_OWNERS {
+            match self.owner(item) {
+                Some(actual) if actual == expected => {}
+                Some(actual) => return Err(format!("{item}应归{expected}，合卷时仍在{actual}处")),
+                None => return Err(format!("{item}没有入册，合卷时应归{expected}")),
+            }
+        }
         if !self.faces.is_empty() {
             return Err("取经人尚未恢复本来面目".into());
         }

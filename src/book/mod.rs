@@ -1,5 +1,7 @@
 //! 原著每卷五回。宏仅负责装订，事件本身是经类型检查的 Rust 表达式。
 use crate::Event;
+mod ending;
+pub use ending::CLOSING_OWNERS;
 
 #[derive(Debug)]
 pub struct Chapter {

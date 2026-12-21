@@ -9,7 +9,7 @@ pub mod render;
 mod rules;
 
 pub use abilities::assert_abilities;
-pub use book::{BOOK, Chapter, Scene};
+pub use book::{BOOK, CLOSING_OWNERS, Chapter, Scene};
 pub use index::{SceneRef, StoryThread, Transfer};
 pub use journey::{Frame, Journey, Record, State, TraceError};
 pub use rehearsal::{Rehearsal, Verdict};

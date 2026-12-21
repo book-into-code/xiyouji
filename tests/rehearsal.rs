@@ -66,3 +66,23 @@ fn same_scene_predecessors_and_invalid_indices_are_handled() {
         assert!(b.rehearse(n, k, i, None).is_none());
     }
 }
+
+#[test]
+fn final_owners_matter_even_when_no_one_uses_the_item_again() {
+    let book = run().unwrap();
+    for (chapter, k, step, item) in [(61, 5, 3, 芭蕉扇), (71, 4, 2, 紫金铃)] {
+        let trial = book.rehearse(chapter, k, step, None).unwrap();
+        let Unfinished(why) = trial.verdict else {
+            panic!("missing handover {item}")
+        };
+        assert!(why.contains(&item.to_string()));
+        assert!(why.contains("悟空"));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for &(item, holder) in xiyouji::CLOSING_OWNERS {
+        assert!(seen.insert(item));
+        let mut state = book.end.clone();
+        state.act(易手(item, holder, "六耳猕猴")).unwrap();
+        assert!(state.finish().unwrap_err().contains(&item.to_string()));
+    }
+}
