@@ -67,7 +67,7 @@ export function reader(ctx, index, mount, { inline = false } = {}) {
   const { data, book, sim, panel } = ctx;
   const event = book.events[index];
   const files = { ...data.files, [data.path]: sim.result.source };
-  const defs = { ...book.rust?.items, ...book.rust?.arms, ...ctx.a.definitions };
+  const defs = { ...book.rust?.symbols, ...book.rust?.items, ...book.rust?.arms, ...ctx.a.definitions };
   const history = [];
   const head = inline ? el("div", { class: "path" }) : $("#headline");
   const view = el("div", { class: "codeview", tabIndex: 0, "aria-label": "带行号的源码" });
@@ -77,7 +77,8 @@ export function reader(ctx, index, mount, { inline = false } = {}) {
   const ids = new Map();
   for (const [i, e] of book.events.entries()) {
     const key = e.loc.file + ":" + e.loc.line;
-    if (!lineMap.has(key) || i === index) lineMap.set(key, i);
+    if (!lineMap.has(key)) lineMap.set(key, []);
+    lineMap.get(key).push(i);
     ids.set(e.at, i);
   }
   let selection, picker;
@@ -223,7 +224,13 @@ export function reader(ctx, index, mount, { inline = false } = {}) {
           ...paint(str.slice(end), jump, plain),
         ];
       } else body = paint(str, jump, plain);
-      const step = lineMap.get(file + ":" + n);
+      // The same source line can hold several events. A position reached via the
+      // file picker or the branch ledger must take the user to that exact step.
+      const steps = lineMap.get(file + ":" + n);
+      const step =
+        file === data.path
+          ? ids.get(str.match(/\("([0-9.]+)",/)?.[1])
+          : (steps?.find((i) => n === line && book.events[i].loc.col === col) ?? steps?.[0]);
       const number =
         !inline && step != null && !ctx.mutable.run && step <= sim.last
           ? link(String(n), "跳回场景 · " + book.events[step].at, () => ctx.seek(step))

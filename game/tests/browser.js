@@ -105,6 +105,12 @@ try {
   assert.equal(await page.locator("#headline").textContent(), "src/book/v06.rs:" + chapterLine);
   assert.match(await text(".lit mark"), /转身\(悟空, 同行, 离队\)/);
   await snap("source");
+  for (const name of ["悟空", "离队"]) {
+    await page.locator(".lit mark").getByText(name, { exact: true }).click();
+    assert.equal(await text(".lit mark"), name);
+    assert.equal(await text(".filename"), "src/rules.rs");
+    await click(".crumb");
+  }
   await page.locator(".lit mark a").first().click();
   assert.ok((await page.locator("#headline").textContent()).endsWith("src/journey.rs:" + ruleLine));
   await snap("rule");

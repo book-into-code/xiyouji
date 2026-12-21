@@ -79,3 +79,40 @@ export function linkEvents(atlas, files) {
   }
   return atlas;
 }
+// Project the typed names onto their literal declaration in source. Never jump to a
+// substring (e.g. 金箍 inside 金箍棒), a use site or text in a narrative string.
+export function linkSymbols(book, files) {
+  const symbols = Object.create(null);
+  const ambiguous = new Set();
+  const rules = [...new Set(Object.values(book.rust?.arms ?? {}).map((rule) => rule.file))];
+  for (const [type, variants] of Object.entries(book.enums ?? {})) {
+    const snippet = book.rust?.items?.[type];
+    const candidates = snippet ? [snippet.file] : rules;
+    for (const file of candidates) {
+      const text = files[file];
+      if (!text || !/^[\p{Letter}_][\p{Letter}\p{Number}_]*$/u.test(type)) continue;
+      const section = new RegExp(
+        "(?:enum\\s+|names!\\s*\\(\\s*)(" + type + ")\\s*\\{([^{}]+)\\}",
+        "u",
+      ).exec(text);
+      if (!section) continue;
+      const locate = (name, offset) => {
+        const line = text.slice(0, offset).split("\n").length;
+        const col = offset - text.lastIndexOf("\n", offset - 1);
+        if (Object.hasOwn(symbols, name)) ambiguous.add(name);
+        symbols[name] = { file, line, col, code: name };
+      };
+      if (!snippet) locate(type, section.index + section[0].indexOf(type));
+      const start = section.index + section[0].indexOf("{") + 1;
+      const names = new Set(variants);
+      for (const token of section[2].matchAll(
+        /\/\/.*|"(?:[^"\\]|\\.)*"|[\p{Letter}_][\p{Letter}\p{Number}_]*/gu,
+      )) {
+        if (names.has(token[0])) locate(token[0], start + token.index);
+      }
+      break;
+    }
+  }
+  for (const name of ambiguous) delete symbols[name];
+  return symbols;
+}

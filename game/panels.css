@@ -758,7 +758,7 @@ body:has(.hazard[open]) :is(#console, #toast) {
 .source-text a.variant {
   color: #f2c784;
 }
-.source-text mark a {
+.source-text mark a:first-child {
   text-decoration: underline;
   text-decoration-style: dotted;
   text-underline-offset: 0.25em;

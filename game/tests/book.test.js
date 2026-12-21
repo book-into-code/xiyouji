@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { loadRules } from "../engine/rules.js";
 import { Timeline, challenge } from "../engine/timeline.js";
-import { collectSources, linkEvents } from "../tools/sources.js";
+import { collectSources, linkEvents, linkSymbols } from "../tools/sources.js";
 import { adapt } from "../story/journey.js";
 import { adapt as lantern } from "../kit/lantern/adapter.js";
 
@@ -64,6 +64,15 @@ for (const g of games) {
       book,
       g.adapter === adapt ? {} : JSON.parse(read(g.folder + "/threert.json")),
     );
+    const symbols = linkSymbols(book, files);
+    for (const name of Object.values(book.enums).flat()) {
+      const loc = symbols[name];
+      assert.ok(loc, "Missing declaration of " + name);
+      assert.equal(
+        files[loc.file].split("\n")[loc.line - 1].slice(loc.col - 1, loc.col - 1 + name.length),
+        name,
+      );
+    }
     const canon = replay([]);
     const branch = cargo(...args);
     assert.deepEqual(replay(branch.edits), branch);

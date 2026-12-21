@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import * as esbuild from "esbuild";
+import { linkSymbols } from "./sources.js";
 
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 
@@ -35,6 +36,8 @@ export async function pack({
     if (ids.has(e.at)) throw Error("Duplicate event " + e.at);
     ids.add(e.at);
   }
+  book.rust ??= {};
+  book.rust.symbols = linkSymbols(book, files);
   const revision = sha256(
     JSON.stringify([
       manifest.id,
