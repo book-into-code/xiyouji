@@ -6,23 +6,23 @@
 
 **全书完结** · 二十卷一百回，501 幕，八十一难。67 件宝物可追溯，175 条因缘均有交代。从花果山第一声石响，到悟空抬手摸了摸额头，正文 71,578 字符（含标点）。
 
-**在线看图**　[西游演算](https://books-as-code.github.io/xiyouji/)：人物、法宝、八十一难、因果、总谱，点到哪里都能就近读原文；「天书」把底层的 Rust 源码逐段摊开。另有[在线阅读器](https://books-as-code.github.io/xiyouji/reader.html)。
+**在线看图**　[西游演算](https://books-into-code.github.io/xiyouji/)：人物、法宝、八十一难、因果、总谱，点到哪里都能就近读原文；「天书」把底层的 Rust 源码逐段摊开。另有[在线阅读器](https://books-into-code.github.io/xiyouji/reader.html)。
 
-**直接阅读**　[离线阅读器](https://github.com/books-as-code/xiyouji/releases/download/v1.0.0/xiyouji.html) · [EPUB 电子书](https://github.com/books-as-code/xiyouji/releases/download/v1.0.0/xiyouji.epub) · [纯文本](https://github.com/books-as-code/xiyouji/releases/download/v1.0.0/xiyouji.txt) · [发行说明与校验值](https://github.com/books-as-code/xiyouji/releases/tag/v1.0.0)
+**直接阅读**　[离线阅读器](https://github.com/books-into-code/xiyouji/releases/download/v1.0.0/xiyouji.html) · [EPUB 电子书](https://github.com/books-into-code/xiyouji/releases/download/v1.0.0/xiyouji.epub) · [纯文本](https://github.com/books-into-code/xiyouji/releases/download/v1.0.0/xiyouji.txt) · [发行说明与校验值](https://github.com/books-into-code/xiyouji/releases/tag/v1.0.0)
 
 下载 HTML 后用浏览器打开，点「试演 → 人物身份 → 删去这步」，看悟空若从未离队，哪一回会出错。想知道书里的事件怎样约束后文，可以直接读 [DSL 设计](#dsl-设计)。
 
-**[进入三维西行](https://books-as-code.github.io/xiyouji/play/)**　[一分钟看完取经路](https://books-as-code.github.io/xiyouji/play/?speed=32) · [劫变挑战](https://books-as-code.github.io/xiyouji/play/?challenge=3) · [读悟空离队的源码](https://books-as-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=source) · [试玩第二本《潮灯》](https://books-as-code.github.io/xiyouji/play/lantern/)
+**[进入三维西行](https://books-into-code.github.io/xiyouji/play/)**　[一分钟看完取经路](https://books-into-code.github.io/xiyouji/play/?speed=32) · [劫变挑战](https://books-into-code.github.io/xiyouji/play/?challenge=3) · [读悟空离队的源码](https://books-into-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=source) · [试玩第二本《潮灯》](https://books-into-code.github.io/xiyouji/play/lantern/)
 
 **网页存档**　新站无法读取旧域名下的分支。旧页面若仍开着，请在旧页点「世界 → 下载 Git bundle」。[查看备份和克隆方法](game/README.md#平行世界与-git)
 
-[![万象西行，队伍走到火焰山以东](docs/west.webp)](https://books-as-code.github.io/xiyouji/play/?chapter=59&pause)
+[![万象西行，队伍走到火焰山以东](docs/west.webp)](https://books-into-code.github.io/xiyouji/play/?chapter=59&pause)
 
 ## 万象西行
 
 你在云上看他们自己走。把镜头拉远，可以看见八十一难落在怎样一条路上。跟到近处，能看见谁还在队中、扇子有没有熄掉山火。用 32 倍速，约一分钟走完百回的 1,331 条事件。也可以挑战一局，六次劫变，只有三张护符和一次预知后果的机会。
 
-**试着让悟空留下。** 打开[第二十七回第五幕](https://books-as-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=edit)，点「跳过」。到了第三十一回，悟空要从离队变回同行，可他从未离开。把这个世界保存为 Git 分支，在「看冲突 → 改写此处」再跳过 `31.5.4`，新分支就能用 1,329 步走到经书传入东土。两个世界和原著都还在。
+**试着让悟空留下。** 打开[第二十七回第五幕](https://books-into-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=edit)，点「跳过」。到了第三十一回，悟空要从离队变回同行，可他从未离开。把这个世界保存为 Git 分支，在「看冲突 → 改写此处」再跳过 `31.5.4`，新分支就能用 1,329 步走到经书传入东土。两个世界和原著都还在。
 
 **读规则。** 地图上点「源码」直接读当前那一行。点「转身」能看到 Rust 如何检查旧身份，点行号能回到对应场景。文件名也能点，输入文件名、行号或 `回.幕.事件` 即可定位。
 
@@ -46,7 +46,7 @@
 小说、命令行、阅读器和图谱只需 Rust 1.85 或更高版本和 Cargo，无第三方依赖，克隆后可离线运行。三维游戏另需 WebAssembly 目标和 Node.js，见[本地构建](game/README.md#本地构建)。
 
 ```sh
-git clone https://github.com/books-as-code/xiyouji.git
+git clone https://github.com/books-into-code/xiyouji.git
 cd xiyouji
 cargo run --offline -- 1
 cargo run --offline -- verify
@@ -91,7 +91,7 @@ cargo run --offline --quiet -- read all > xiyouji.txt
 
 ## 西游演算
 
-[在线版](https://books-as-code.github.io/xiyouji/)由 `main` 分支自动构建。本地运行：
+[在线版](https://books-into-code.github.io/xiyouji/)由 `main` 分支自动构建。本地运行：
 
 ```sh
 cargo run --offline --release --bin atlas

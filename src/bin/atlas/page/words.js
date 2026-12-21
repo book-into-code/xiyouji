@@ -58,7 +58,7 @@ function say(e) {
     case '挥扇': kids = [w.who('悟空'), ' 举起 ', w.item(a[0]), ` 扇了 ${a[1]} 下`]; break;
     case '翻越火焰山': kids = ['师徒越过了火焰山']; break;
     case '摇铃': kids = [w.who(a[1]), ' 摇动 ', w.item(a[0]), a[2] === '烟火飞沙' ? '，烟火飞沙一齐涌出' : '，却只是空响']; break;
-    case '念紧箍咒': kids = [w.who('唐僧'), ' 念起紧箍咒，', w.who('悟空'), ' 头疼难忍']; break;
+    case '念紧箍咒': kids = ['紧箍咒响起，', w.who('悟空'), ' 头疼难忍']; break;
     case '取经': kids = [SUTRA_WORDS[a[0]] || `经书：${a[0]}`]; break;
     case '授职': kids = [w.who(a[0]), ' 受封 ', h('b', null, a[1])]; break;
     case '箍落': kids = [w.who('悟空'), ' 头上的紧箍自己落了']; break;

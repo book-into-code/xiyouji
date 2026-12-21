@@ -16,7 +16,7 @@ open "../ThreeRT-remix/macos/build/ThreeRT Remix.app"
 
 脚本拉取指定的公开提交，先检查补丁，再构建应用并给本地副本做临时签名。它不会替换 `/Applications/ThreeRT.app`。`ThreeRT Remix.app` 使用独立的应用标识、资料库和缓存，关闭 Sparkle 更新，只注册 `threert-remix` 链接。已有安装继续处理 `threert` 链接。
 
-如果已经有应用了，打开 [悟空接过贬书的那一步](https://books-as-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=edit)，点「本机 Agent → 在 ThreeRT 中打开」。首次进入时在项目详情下载游戏，也可从客户端的 Add a GitHub Project 输入 `books-as-code/xiyouji`。下载完可从资料库打开。
+如果已经有应用了，打开 [悟空接过贬书的那一步](https://books-into-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=edit)，点「本机 Agent → 在 ThreeRT 中打开」。首次进入时在项目详情下载游戏，也可从客户端的 Add a GitHub Project 输入 `books-into-code/xiyouji`。下载完可从资料库打开。
 
 ## 一次改写
 
