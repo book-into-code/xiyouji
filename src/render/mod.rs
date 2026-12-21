@@ -13,3 +13,17 @@ pub fn numeral(n: u8) -> String {
         _ => n.to_string(),
     }
 }
+
+mod ink;
+pub mod reader;
+
+fn escape(text: &str) -> std::borrow::Cow<'_, str> {
+    if !text.contains(['&', '<', '>', '"']) {
+        return text.into();
+    }
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .into()
+}

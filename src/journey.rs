@@ -433,16 +433,27 @@ impl Journey {
         &self.index.threads
     }
 
-    pub fn trials(&self) -> impl Iterator<Item = (u8, &'static str, u8, usize, &'static str)> + '_ {
+    /// 保留同幕内的先后次序，并附上写作时的 Rust 表达式。
+    pub fn events(&self) -> impl Iterator<Item = (SceneRef, Event, &'static str)> + '_ {
         self.records.iter().flat_map(|r| {
-            r.frames.iter().enumerate().flat_map(move |(k, f)| {
-                f.scene.events.iter().filter_map(move |&(e, _)| match e {
-                    Event::历难(n, name) => {
-                        Some((n, name, r.chapter.number, k + 1, f.scene.place))
-                    }
-                    _ => None,
-                })
+            r.frames.iter().enumerate().flat_map(move |(idx, f)| {
+                let at = SceneRef {
+                    chapter: r.chapter.number,
+                    scene: idx + 1,
+                    place: f.scene.place,
+                };
+                f.scene
+                    .events
+                    .iter()
+                    .map(move |&(event, code)| (at, event, code))
             })
+        })
+    }
+
+    pub fn trials(&self) -> impl Iterator<Item = (u8, &'static str, u8, usize, &'static str)> + '_ {
+        self.events().filter_map(|(at, event, _)| match event {
+            Event::历难(n, name) => Some((n, name, at.chapter, at.scene, at.place)),
+            _ => None,
         })
     }
 

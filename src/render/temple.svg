@@ -1,0 +1,11 @@
+<g transform="translate(478 143)" fill="#25484a">
+  <path d="M0-83L1-71Q6-66 12-67L8-63H-8L-12-67Q-6-66-1-71Z"/>
+  <path d="M-6-64H6L11 0H-11Z"/>
+  <path id="roof" d="M-7-58Q-12-55-16-57L-10-52H10L16-57Q12-55 7-58Z"/>
+  <use xlink:href="#roof" transform="translate(0 11) scale(1.12 1)"/>
+  <use xlink:href="#roof" transform="translate(0 22) scale(1.24 1)"/>
+  <use xlink:href="#roof" transform="translate(0 33) scale(1.38 1)"/>
+  <use xlink:href="#roof" transform="translate(0 44) scale(1.6 1)"/>
+  <path d="M-22 0v-3H22V0Z"/>
+  <path d="M-3-61h2m3 0h2M-4-50h3m3 0h3M-5-39h4m3 0h3M-6-28h5m3 0h4M-7-17h5m4 0h5M-2-6h4" stroke="#d8d7ba" stroke-width="3"/>
+</g>

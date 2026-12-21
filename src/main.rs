@@ -14,6 +14,7 @@ const HELP: &str = "西游记　·　Rust 百回重述
   xiyouji treasure 紫金铃     按事件顺序查看宝物流转
   xiyouji threads [关键词]     追溯因缘的起点和结局
   xiyouji trials              逐项查阅八十一难
+  xiyouji html                输出单文件离线阅读器，可重定向到 book.html
   xiyouji verify              演算全书并核对结局";
 
 fn input(msg: &str) -> io::Error {
@@ -71,12 +72,20 @@ fn cli(args: &[String], out: &mut impl Write) -> io::Result<()> {
             text::state(out, &r.frames.last().expect("validated chapter").state)
         }
         "find" if !arg.trim().is_empty() => text::find(out, &book, arg.trim()),
+        "html" if arg.is_empty() => xiyouji::render::reader::write(out, &book),
         "verify" if arg.is_empty() => {
             let (s, e, c) = book.counts();
             writeln!(
                 out,
                 "{} 回 · {s} 幕 · {e} 个事件 · 正文 {c} 字符（含标点）",
                 book.records.len()
+            )?;
+            writeln!(
+                out,
+                "{} 件宝物 · {} 条因缘 · {} 条未了",
+                book.treasures().count(),
+                book.threads().len(),
+                book.end.pending().len()
             )?;
             text::state(out, &book.end)?;
             if book.records.len() != 100 {

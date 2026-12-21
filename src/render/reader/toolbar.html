@@ -1,0 +1,45 @@
+<div class="top">
+  <div class="bar">
+    <a href="#c1" class="brand" aria-label="西游记，回到第一回">
+      <svg class="seal" viewBox="0 0 36 36" aria-hidden="true">
+        <path fill="currentColor" d="M3 1L32 2Q35 2 35 6L34 32Q34 35 29 35L4 34Q1 34 1 30L2 4Q2 1 3 1Z"/>
+        <g fill="none" stroke="var(--paper)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 9L29 8M8 14L28 13 28 27 8 28Z"/>
+          <path d="M15 9Q16 21 8 23M20 9L20 18Q20 20 23 20L28 20"/>
+        </g>
+      </svg>
+      西游记<small>Rust 百回重述</small>
+    </a>
+    <nav aria-label="阅读工具">
+      <a href="#register" data-view="toc" title="目录" aria-label="目录">
+        <svg viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg><span>目录</span>
+      </a>
+      <a href="#cast" data-view="cast" title="故事簿" aria-label="故事簿">
+        <svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1V20"/></svg><span>故事簿</span>
+      </a>
+      <button data-view="search" title="搜索全书  /" aria-label="搜索全书">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>搜索</span>
+      </button>
+      <i></i>
+      <button id="rust" aria-pressed="false" title="对照 Rust 事件" aria-label="对照 Rust 事件">
+        <svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg><span>Rust</span>
+      </button>
+      <button id="appearance" title="阅读设置" aria-label="阅读设置">Aa</button>
+    </nav>
+  </div>
+  <div id="progress"></div>
+</div>
+<dialog id="options" aria-label="阅读设置">
+  <form method="dialog">
+    <h2>阅读设置</h2>
+    <button class="close" aria-label="关闭设置">×</button>
+    <div class="choices">
+      <button type="button" data-skin="day" aria-pressed="true">宣纸</button>
+      <button type="button" data-skin="dusk" aria-pressed="false">暮色</button>
+      <button type="button" data-skin="night" aria-pressed="false">夜读</button>
+    </div>
+    <label>字号 <input type="range" id="font" min="16" max="30" step="1" value="20"><output for="font">20</output></label>
+    <label>字体 <select id="typeface"><option value="song">宋体</option><option value="hei">黑体</option><option value="kai">楷体</option></select></label>
+    <small>方向键 ← → 翻回，按 / 搜索全书</small>
+  </form>
+</dialog>

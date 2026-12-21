@@ -1,0 +1,33 @@
+<defs>
+  <linearGradient id="far" x2="0" y2="1">
+    <stop stop-color="#718f8e"/><stop offset=".94" stop-color="#abbcb5" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="mid" x2="0" y2="1">
+    <stop stop-color="#49716d"/><stop offset="1" stop-color="#84a29b" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="near" x2=".15" y2="1">
+    <stop stop-color="#20474a"/><stop offset=".57" stop-color="#315a56" stop-opacity=".88"/><stop offset="1" stop-color="#648982" stop-opacity=".1"/>
+  </linearGradient>
+  <linearGradient id="sun" x2=".05" y2="1">
+    <stop stop-color="#cb5034"/><stop offset="1" stop-color="#e4784b"/>
+  </linearGradient>
+  <g id="pine">
+    <path d="M-1 3L-3-13 0-28-2-36 0-52 1-36 4-28 1-18 1-7 3 3Z"/>
+    <path d="M0-56l-5 7-5 2-1 2 11-1 7 1 4-1-4-4-4-1Z M-5-43l-7 3-2 3 6-1 7 2 1-4Z M2-42l9 1 1 2 5 1 2 4-17-2Z M3-34l-6 4-12-1-6 4 3 2 14-1 5-4Z M2-26l4-6 5 3 6-1 4 3-4 2-13 1Z M-1-25l-6 4-8-2-8 3-2 3 8-1 9 2 9-5Z M1-19l12-3 8 3-6 2-11-1Z"/>
+  </g>
+  <g id="boat" fill="#234442">
+    <path d="M-41 0Q-26 4 3 3L30 1 38-2Q34 6 23 7H-26Q-37 6-41 0Z"/>
+    <path d="M5 4V-5L10-10H24L28-6 30 4Z" fill="#546c60"/>
+    <path d="M3-2q5-12 16-10l8 1q-7 1-8 11h-2l-1-9h-6L5 0Z"/>
+    <path d="M-25 3l4-11-4 3 3-5 2-3h4l2 5-2 5 3 6Z"/>
+    <circle cx="-18" cy="-14" r="2.4"/><path d="M-25-14l6-5 7 4Z"/>
+    <path d="M-12-14l-22 25M-13 9l26 0M-20 12l48 0" stroke="#254747" stroke-width=".8"/>
+  </g>
+</defs>
+<circle cx="327" cy="83" r="32" fill="url(#sun)" opacity=".93"/>
+<g fill="#304b46">
+  <path d="M210 95q9 0 13 6 3-7 12-8-8 4-11 12-6-7-14-10Z"/>
+  <path d="M185 113q6-1 11 3 2-6 8-7-6 4-7 10-5-4-12-6Z"/>
+  <path d="M243 80q6 0 9 4 2-5 9-5-6 3-9 8-3-5-9-7Z"/>
+  <path d="M231 121q6 1 8 4 3-5 7-5-5 4-7 8-3-4-8-7Z"/>
+</g>
