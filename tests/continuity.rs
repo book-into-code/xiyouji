@@ -243,3 +243,30 @@ fn weapons_used_as_models_are_recovered_by_their_owners() {
         assert_eq!(j.after(90).unwrap().owner(weapon), Some(teacher));
     }
 }
+
+#[test]
+fn all_hundred_chapters_reach_their_ending() {
+    use xiyouji::{BOOK, PILGRIMS, Sutras::*};
+    let j = run().unwrap();
+    assert_eq!(BOOK.len(), 20);
+    assert!(BOOK.iter().all(|v| v.len() == 5));
+    assert_eq!(j.records.len(), 100);
+    assert_eq!(j.trials().count(), 81);
+    assert_eq!(j.after(98).unwrap().trials().len(), 80);
+    assert_eq!(j.after(98).unwrap().sutras(), 有字经);
+    assert_eq!(j.after(99).unwrap().sutras(), 晒经留痕);
+    assert_eq!(j.after(99).unwrap().trials().len(), 81);
+    assert_eq!(j.after(99).unwrap().owner(紧箍), Some("悟空"));
+    assert_eq!(j.end.sutras(), 传入东土);
+    assert_eq!(j.end.sutras().scrolls(), 5048);
+    assert_eq!(j.end.owner(紧箍), None);
+    assert_eq!(j.end.owner(通关文牒), Some("唐太宗"));
+    assert!(j.threads().iter().all(|t| t.resolution.is_some()));
+    assert!(j.end.pending().is_empty());
+    for p in PILGRIMS {
+        assert_eq!(j.end.status(p), 正果);
+        assert_eq!(j.end.ranks()[&p], p.rank());
+        assert_eq!(j.end.appearance(p), p);
+    }
+    j.end.finish().unwrap();
+}

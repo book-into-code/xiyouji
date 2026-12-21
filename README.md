@@ -4,7 +4,7 @@
 
 一部可以运行的中文章回小说。每一幕都把新写的白话故事与 Rust 事件放在一起。读到白虎岭，悟空接过贬书，真的离开了队伍。翻到宝象国，程序仍记得他不在。
 
-**连载至第九十五回**，共十九卷，已历七十八难。正在续写到第一百回。全书完成前，`verify` 会报告还没满百回。
+**全书完结** · 二十卷一百回，501 幕，八十一难。175 条因缘均有交代。从花果山第一声石响，到悟空抬手摸了摸额头，正文约 7.1 万字符（含标点）。
 
 ## 开卷
 
@@ -14,6 +14,7 @@
 git clone https://github.com/pocket-nexus/xiyouji.git
 cd xiyouji
 cargo run --offline -- 1
+cargo run --offline -- verify
 cargo run --offline -- read 27..31
 cargo run --offline -- trace 34
 cargo run --offline -- state 30
@@ -24,7 +25,7 @@ cargo run --offline -- trials
 cargo test --offline
 ```
 
-`toc` 查看目录，`read all` 输出当前全部正文，`trace` 逐幕显示实际执行的事件。跳读也从第一回重放前因。
+`toc` 查看目录，`read all` 输出全书正文，`trace` 逐幕显示实际执行的事件。跳读也从第一回重放前因。
 
 ## DSL 设计
 
