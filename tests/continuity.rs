@@ -1,0 +1,104 @@
+use xiyouji::{Event::*, Mountain, Orchard, Person::*, State, Status::*, Treasure::*, run};
+fn after(n: u8) -> State {
+    run()
+        .unwrap()
+        .record(n)
+        .unwrap()
+        .frames
+        .last()
+        .unwrap()
+        .state
+        .clone()
+}
+
+#[test]
+fn gifts_change_hands_exactly_once_at_a_time() {
+    let mut s = after(16);
+    assert_eq!(s.owner(锦襕袈裟), Some("黑熊精"));
+    assert_eq!(s.owner(辟火罩), Some("广目天王"));
+    let old = s.clone();
+    assert!(s.act(易手(锦襕袈裟, "唐僧", "悟空")).is_err());
+    assert!(s.act(得宝(锦襕袈裟, "悟空")).is_err());
+    assert_eq!(s, old);
+    assert_eq!(after(18).owner(锦襕袈裟), Some("唐僧"));
+}
+
+#[test]
+fn one_fruit_remains_in_the_ground() {
+    let j = run().unwrap();
+    let s = &j.record(24).unwrap().frames.last().unwrap().state;
+    assert_eq!(
+        s.orchard(),
+        Orchard {
+            on_branch: 22,
+            in_soil: 1,
+            harvested: 7,
+            standing: true
+        }
+    );
+    let s = &j.record(25).unwrap().frames.last().unwrap().state;
+    assert_eq!(s.orchard().in_soil, 23);
+    let mut s = s.clone();
+    assert!(s.act(打果("清风明月", 1)).is_err());
+    s.act(甘泉活树).unwrap();
+    assert_eq!(s.orchard().on_branch, 23);
+    assert!(s.act(甘泉活树).is_err());
+    assert_eq!(after(26).orchard().on_branch, 13);
+    for f in j.records.iter().flat_map(|r| &r.frames) {
+        let o = f.state.orchard();
+        assert_eq!(o.on_branch + o.in_soil + o.harvested, 30);
+    }
+}
+
+#[test]
+fn a_single_traveller_can_still_seek_help() {
+    let s = after(30);
+    assert_eq!(s.status(唐僧), 虎身);
+    assert_eq!(s.status(悟空), 离队);
+    assert_eq!(s.status(八戒), 同行);
+    assert_eq!(s.status(沙僧), 被擒);
+    assert_eq!(s.status(白龙马), 受伤);
+    assert_eq!(s.trials().len(), 23);
+    assert_eq!(s.mountain(), Mountain::烈火(1));
+    assert_eq!(s.owner(紧箍), Some("悟空"));
+}
+
+#[test]
+fn no_skipping_a_trial_or_a_vow() {
+    let mut s = State::default();
+    assert!(s.act(历难(2, "出胎几杀")).is_err());
+    assert!(s.act(了结("山下等一个揭帖的人", "得释")).is_err());
+    assert!(s.act(念紧箍咒).is_err());
+    assert!(s.act(转身(唐僧, 未现, 猴王)).is_err());
+    assert!(s.act(转身(悟空, 猴王, 学道)).is_err());
+    assert_eq!(s, State::default());
+}
+
+#[test]
+fn reunion_needs_every_traveller() {
+    let s = after(31);
+    for p in xiyouji::PILGRIMS {
+        assert_eq!(s.status(p), 同行);
+    }
+    assert!(!s.pending().contains("白虎岭师徒失和"));
+}
+
+#[test]
+fn the_gourd_catches_whoever_answers_even_under_an_alias() {
+    let mut s = after(33);
+    s.act(呼名(紫金红葫芦, "悟空", "大王", None)).unwrap();
+    assert_eq!(s.inside(紫金红葫芦), None);
+    s.act(呼名(紫金红葫芦, "悟空", "大王", Some("银角")))
+        .unwrap();
+    assert_eq!(s.inside(紫金红葫芦), Some("银角"));
+    assert!(s.act(出宝(紫金红葫芦, "悟空")).is_err());
+    let j = run().unwrap();
+    let f = &j.record(34).unwrap().frames;
+    assert_eq!(f[3].state.inside(紫金红葫芦), Some("悟空"));
+    assert_eq!(f[4].state.inside(紫金红葫芦), None);
+    let end = after(35);
+    for item in [紫金红葫芦, 羊脂玉净瓶, 老君扇, 七星剑, 幌金绳] {
+        assert_eq!(end.owner(item), Some("太上老君"));
+        assert_eq!(end.inside(item), None);
+    }
+}

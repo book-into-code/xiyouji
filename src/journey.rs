@@ -1,0 +1,378 @@
+use crate::{
+    Art, Chapter, Event, Mountain, Orchard, PILGRIMS, Person, Rank, Scene, Status, Sutras, Treasure,
+};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+/// 单次运行在任意一幕结束时的完整状态。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct State {
+    people: BTreeMap<Person, Status>,
+    arts: BTreeSet<(Person, Art)>,
+    owners: BTreeMap<Treasure, &'static str>,
+    trapped: BTreeMap<Treasure, &'static str>,
+    threads: BTreeSet<&'static str>,
+    trials: Vec<&'static str>,
+    ranks: BTreeMap<Person, Rank>,
+    sutras: Sutras,
+    mountain: Mountain,
+    orchard: Orchard,
+    crossed: bool,
+    chants: u16,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            people: PILGRIMS.into_iter().map(|p| (p, Status::未现)).collect(),
+            arts: BTreeSet::new(),
+            owners: BTreeMap::new(),
+            trapped: BTreeMap::new(),
+            threads: BTreeSet::new(),
+            trials: Vec::new(),
+            ranks: BTreeMap::new(),
+            sutras: Sutras::未取经,
+            mountain: Mountain::default(),
+            orchard: Orchard::default(),
+            crossed: false,
+            chants: 0,
+        }
+    }
+}
+
+impl State {
+    pub fn status(&self, who: Person) -> Status {
+        self.people[&who]
+    }
+    pub fn owner(&self, what: Treasure) -> Option<&'static str> {
+        self.owners.get(&what).copied()
+    }
+    pub fn inside(&self, item: Treasure) -> Option<&'static str> {
+        self.trapped.get(&item).copied()
+    }
+    pub fn knows(&self, who: Person, art: Art) -> bool {
+        self.arts.contains(&(who, art))
+    }
+    pub fn pending(&self) -> &BTreeSet<&'static str> {
+        &self.threads
+    }
+    pub fn trials(&self) -> &[&'static str] {
+        &self.trials
+    }
+    pub fn ranks(&self) -> &BTreeMap<Person, Rank> {
+        &self.ranks
+    }
+    pub fn sutras(&self) -> Sutras {
+        self.sutras
+    }
+    pub fn orchard(&self) -> Orchard {
+        self.orchard
+    }
+    pub fn mountain(&self) -> Mountain {
+        self.mountain
+    }
+    pub fn chants(&self) -> u16 {
+        self.chants
+    }
+
+    fn holds(&self, item: Treasure, p: &str) -> Result<(), String> {
+        match self.owner(item) {
+            Some(q) if p == q => Ok(()),
+            Some(q) => Err(format!("{item}在{q}处，{p}不能动用")),
+            None => Err(format!("{item}尚未出场")),
+        }
+    }
+
+    fn check_art(&self, p: Person, art: Art) -> Result<(), String> {
+        if !self.knows(p, art) {
+            return Err(format!("{p}尚未学会{art}"));
+        }
+        Ok(())
+    }
+
+    fn sutra_step(&mut self, next: Sutras) -> Result<(), String> {
+        use Sutras::*;
+        match (self.sutras, next) {
+            (未取经, 无字经)
+                if self.trials.len() == 80
+                    && PILGRIMS.iter().all(|&p| self.status(p) == Status::同行) => {}
+            (无字经, 有字经) => self.holds(Treasure::紫金钵盂, "阿傩、伽叶")?,
+            (有字经, 经卷落水) if self.trials.len() == 80 => {}
+            (经卷落水, 晒经留痕) if self.trials.len() == 81 => {}
+            (晒经留痕, 传入东土) => self.holds(Treasure::通关文牒, "唐太宗")?,
+            _ => return Err(format!("不能由{}直接转为{next}", self.sutras)),
+        }
+        self.sutras = next;
+        Ok(())
+    }
+
+    /// 执行一个事件。失败时保留先前状态，便于独立试演别的情节。
+    pub fn act(&mut self, event: Event) -> Result<(), String> {
+        use Event::*;
+        use Person::*;
+        use Status::*;
+        use Treasure::*;
+        match event {
+            转身(who, old, new) => {
+                let current = self.status(who);
+                if current != old || !old.permits(who, new) {
+                    return Err(format!("{who}身在{current}，无法由{old}转为{new}"));
+                }
+                self.people.insert(who, new);
+            }
+            习得(who, art) => {
+                if self.status(who) == 未现 || !self.arts.insert((who, art)) {
+                    return Err(format!("{who}此时不能再学{art}"));
+                }
+            }
+            施展(who, art) => self.check_art(who, art)?,
+            得宝(item, to) => {
+                if to.is_empty() || self.owners.contains_key(&item) {
+                    return Err(format!("{item}不可重复入册或无主"));
+                }
+                self.owners.insert(item, to);
+            }
+            易手(item, from, to) => {
+                self.holds(item, from)?;
+                if from == to || to.is_empty() {
+                    return Err(format!("{item}没有新主人"));
+                }
+                self.owners.insert(item, to);
+            }
+            动用(item, who) => self.holds(item, who)?,
+            起因(name) => {
+                if name.is_empty() || !self.threads.insert(name) {
+                    return Err(format!("因由「{name}」为空或重复"));
+                }
+            }
+            了结(name, end) => {
+                if end.is_empty() || !self.threads.remove(name) {
+                    return Err(format!("「{name}」没有前因或没有交代"));
+                }
+            }
+            历难(n, name) => {
+                if n as usize != self.trials.len() + 1
+                    || n > 81
+                    || name.is_empty()
+                    || self.trials.contains(&name)
+                {
+                    return Err(format!(
+                        "难簿已记{}难，不能记第{n}难「{name}」",
+                        self.trials.len()
+                    ));
+                }
+                if n == 81 && self.sutras != Sutras::经卷落水 {
+                    return Err("老鼋还没有沉入水里".into());
+                }
+                self.trials.push(name);
+            }
+            套走(item, from) => {
+                self.holds(金刚琢, "独角兕")?;
+                if !matches!(item, 金箍棒 | 六般神兵 | 火部器械 | 金丹砂) {
+                    return Err(format!("{item}并未投入此战"));
+                }
+                self.act(易手(item, from, "独角兕"))?;
+            }
+            呼名(item, who, name, answer) => {
+                self.holds(item, who)?;
+                if !matches!(item, 紫金红葫芦 | 羊脂玉净瓶) || name.is_empty() {
+                    return Err(format!("{item}无法呼名收人"));
+                }
+                // 咒语只认答应的那个人，用化名也逃不掉。
+                if let Some(victim) = answer {
+                    if victim.is_empty()
+                        || self.trapped.contains_key(&item)
+                        || self.trapped.values().any(|&v| v == victim)
+                    {
+                        return Err("这一宝物已有俘虏，或此人已被收服".into());
+                    }
+                    self.trapped.insert(item, victim);
+                }
+            }
+            出宝(item, who) => {
+                if self.inside(item) != Some(who) {
+                    return Err(format!("{who}并不在{item}里"));
+                }
+                self.trapped.remove(&item);
+            }
+            打果(who, n) => {
+                self.holds(金击子, who)?;
+                self.orchard.knock(n, true)?;
+            }
+            落果入土(who) => {
+                self.holds(金击子, who)?;
+                self.orchard.knock(1, false)?;
+            }
+            推倒果树 => {
+                self.holds(金箍棒, "悟空")?;
+                self.orchard.topple()?;
+            }
+            甘泉活树 => {
+                self.holds(净瓶, "观音")?;
+                self.orchard.revive()?;
+            }
+            炉砖坠地 => {
+                if self.mountain != Mountain::未起火 || self.status(悟空) != 齐天大圣 {
+                    return Err("兜率宫的炉子此时不能打翻".into());
+                }
+                self.mountain = Mountain::烈火(1);
+            }
+            挥扇(item, count) => {
+                self.holds(item, "悟空")?;
+                self.mountain = self.mountain.fan(item, count)?;
+            }
+            翻越火焰山 => {
+                if !self.mountain.can_cross() || self.crossed {
+                    return Err("尚未息火落雨，或已经翻过火焰山".into());
+                }
+                self.crossed = true;
+            }
+            念紧箍咒 => {
+                self.holds(紧箍, "悟空")?;
+                self.check_art(唐僧, Art::紧箍咒)?;
+                self.chants = self.chants.checked_add(1).ok_or("诵咒次数过多")?;
+            }
+            取经(next) => self.sutra_step(next)?,
+            授职(who, rank) => {
+                if self.sutras != Sutras::传入东土 || self.status(who) != 同行 || rank != who.rank()
+                {
+                    return Err(format!("{who}此时不能受封为{rank}"));
+                }
+                self.ranks.insert(who, rank);
+                self.people.insert(who, 正果);
+            }
+            箍落 => {
+                self.holds(紧箍, "悟空")?;
+                if self.status(悟空) != 正果 {
+                    return Err("悟空还未成佛".into());
+                }
+                self.owners.remove(&紧箍);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn finish(&self) -> Result<(), String> {
+        if self.trials.len() != 81 || self.sutras != Sutras::传入东土 || self.ranks.len() != 5 {
+            return Err("难数、传经或五圣果位尚未圆满".into());
+        }
+        if !self.crossed || self.mountain != Mountain::断根 || self.owner(Treasure::紧箍).is_some()
+        {
+            return Err("火焰山还留着火种，或悟空还戴着紧箍".into());
+        }
+        if !self.trapped.is_empty() {
+            return Err("金银二童尚未脱身".into());
+        }
+        if !self.threads.is_empty() {
+            return Err(format!("尚有未了因缘 {:?}", self.threads));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TraceError {
+    pub chapter: u8,
+    pub scene: usize,
+    pub code: &'static str,
+    pub reason: String,
+}
+
+impl fmt::Display for TraceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "第{}回第{}幕 {} · {}",
+            self.chapter, self.scene, self.code, self.reason
+        )
+    }
+}
+impl std::error::Error for TraceError {}
+
+#[derive(Debug)]
+pub struct Frame {
+    pub scene: &'static Scene,
+    pub state: State,
+}
+
+#[derive(Debug)]
+pub struct Record {
+    pub chapter: &'static Chapter,
+    pub frames: Vec<Frame>,
+}
+
+#[derive(Debug)]
+pub struct Journey {
+    pub records: Vec<Record>,
+    pub end: State,
+}
+
+impl Journey {
+    pub fn replay(volumes: &'static [&'static [Chapter]]) -> Result<Self, TraceError> {
+        let mut state = State::default();
+        let mut records = Vec::new();
+        for chapter in volumes.iter().flat_map(|v| v.iter()) {
+            let number = chapter.number;
+            if number as usize != records.len() + 1 || chapter.scenes.is_empty() {
+                return Err(TraceError {
+                    chapter: number,
+                    scene: 0,
+                    code: "开回",
+                    reason: "回次错乱或空回".into(),
+                });
+            }
+            let mut frames = Vec::new();
+            for (idx, scene) in chapter.scenes.iter().enumerate() {
+                for &(event, code) in scene.events {
+                    state.act(event).map_err(|reason| TraceError {
+                        chapter: number,
+                        scene: idx + 1,
+                        code,
+                        reason,
+                    })?;
+                }
+                frames.push(Frame {
+                    scene,
+                    state: state.clone(),
+                });
+            }
+            records.push(Record { chapter, frames });
+        }
+        Ok(Self {
+            records,
+            end: state,
+        })
+    }
+
+    pub fn record(&self, number: u8) -> Option<&Record> {
+        self.records.get(number.checked_sub(1)? as usize)
+    }
+
+    pub fn trials(&self) -> impl Iterator<Item = (u8, &'static str, u8, usize, &'static str)> + '_ {
+        self.records.iter().flat_map(|r| {
+            r.frames.iter().enumerate().flat_map(move |(k, f)| {
+                f.scene.events.iter().filter_map(move |&(e, _)| match e {
+                    Event::历难(n, name) => {
+                        Some((n, name, r.chapter.number, k + 1, f.scene.place))
+                    }
+                    _ => None,
+                })
+            })
+        })
+    }
+
+    pub fn counts(&self) -> (usize, usize, usize) {
+        let (mut scenes, mut events, mut chars) = (0, 0, 0);
+        for f in self.records.iter().flat_map(|r| &r.frames) {
+            scenes += 1;
+            events += f.scene.events.len();
+            chars += f
+                .scene
+                .paragraphs
+                .iter()
+                .map(|p| p.chars().count())
+                .sum::<usize>();
+        }
+        (scenes, events, chars)
+    }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "xiyouji"
+version = "0.6.0"
+edition = "2024"
+rust-version = "1.85"
+description = "一部可以运行的中文章回小说，百回《西游记》Rust 重述"
+license = "MIT"
+repository = "https://github.com/pocket-nexus/xiyouji"
+publish = false
+default-run = "xiyouji"
+
+[dependencies]
+
+[profile.release]
+strip = true
+lto = "thin"
+
+[lints.rust]
+unsafe_code = "forbid"

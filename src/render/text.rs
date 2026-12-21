@@ -1,0 +1,136 @@
+use super::numeral;
+use crate::{Journey, PILGRIMS, Record, State};
+use std::io::{Result, Write};
+
+pub fn toc(out: &mut impl Write, book: &Journey) -> Result<()> {
+    for r in &book.records {
+        let ch = r.chapter;
+        if ch.number % 5 == 1 {
+            writeln!(out, "\n卷{}\n", numeral(ch.number.div_ceil(5)))?;
+        }
+        writeln!(out, "{:03}  {}　〈{}〉", ch.number, ch.couplet, ch.title)?;
+    }
+    Ok(())
+}
+
+pub fn show(out: &mut impl Write, r: &Record, code: bool) -> Result<()> {
+    let ch = r.chapter;
+    writeln!(
+        out,
+        "\n第{}回　{}\n{}\n",
+        numeral(ch.number),
+        ch.title,
+        ch.couplet
+    )?;
+    for (k, f) in r.frames.iter().enumerate() {
+        writeln!(out, "〔{}〕\n", f.scene.place)?;
+        for p in f.scene.paragraphs {
+            writeln!(out, "　　{p}\n")?;
+        }
+        if code {
+            for &(_, source) in f.scene.events {
+                writeln!(out, "    {source}")?;
+            }
+            writeln!(
+                out,
+                "    // 第 {} 幕 · 难簿已记 {} 难\n",
+                k + 1,
+                f.state.trials().len()
+            )?;
+        }
+    }
+    if code {
+        state(
+            out,
+            &r.frames
+                .last()
+                .expect("replay rejects empty chapters")
+                .state,
+        )?;
+    }
+    Ok(())
+}
+
+pub fn state(out: &mut impl Write, s: &State) -> Result<()> {
+    for who in PILGRIMS {
+        let status = s
+            .ranks()
+            .get(&who)
+            .map_or_else(|| s.status(who).to_string(), ToString::to_string);
+        write!(out, "{who}〔{status}〕 ")?;
+    }
+    writeln!(
+        out,
+        "\n已历 {} 难 · {} · 有字经 {} 卷",
+        s.trials().len(),
+        s.sutras(),
+        s.sutras().scrolls()
+    )?;
+    if !s.pending().is_empty() {
+        writeln!(
+            out,
+            "未了因缘　{}",
+            s.pending().iter().copied().collect::<Vec<_>>().join("、")
+        )?;
+    }
+    Ok(())
+}
+
+pub fn trials(out: &mut impl Write, book: &Journey) -> Result<()> {
+    for (n, name, chapter, scene, place) in book.trials() {
+        writeln!(out, "{n:02}  {name}　·　第{chapter}回 第{scene}幕　{place}")?;
+    }
+    Ok(())
+}
+
+/// Return a short window in Unicode scalars. Byte indices could split a Chinese character.
+fn excerpt(s: &str, term: &str) -> Option<String> {
+    let (left, right) = s.split_once(term)?;
+    let prefix: String = left
+        .chars()
+        .rev()
+        .take(14)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    let suffix: String = right.chars().take(22).collect();
+    Some(format!(
+        "{}{}{}{}{}",
+        if left.len() > prefix.len() { "…" } else { "" },
+        prefix,
+        term,
+        suffix,
+        if right.len() > suffix.len() {
+            "…"
+        } else {
+            ""
+        }
+    ))
+}
+
+pub fn find(out: &mut impl Write, book: &Journey, term: &str) -> Result<()> {
+    let mut count = 0;
+    for r in &book.records {
+        let c = r.chapter;
+        if c.title.contains(term) || c.couplet.contains(term) {
+            writeln!(out, "{:03}　{}　{}", c.number, c.title, c.couplet)?;
+            count += 1;
+        }
+        for (i, f) in r.frames.iter().enumerate() {
+            let s = f.scene;
+            let snippet = s
+                .paragraphs
+                .iter()
+                .copied()
+                .chain(s.events.iter().map(|&(_, code)| code))
+                .chain([s.place])
+                .find_map(|text| excerpt(text, term));
+            if let Some(line) = snippet {
+                writeln!(out, "{:03}.{}　{}　{}", c.number, i + 1, s.place, line)?;
+                count += 1;
+            }
+        }
+    }
+    writeln!(out, "共 {count} 处（每幕至多一条）")
+}
