@@ -119,7 +119,7 @@ fn appendix(book: &Journey, id: &str, title: &str) -> String {
         "credits" => {
             s.push_str(r#"<p>依明代百回本《西游记》的回次重新讲述。第九回写江流僧身世。短题、白话正文和事件另写。回目和情节参考维基文库《西游记》及古登堡计划第 23962 号电子本。</p>
 <p>本书由 Rust 重放百回后生成。附录中的每条记录都可以点回正文。</p>
-<p><a href="https://github.com/books-into-code/xiyouji">books-into-code/xiyouji</a></p>"#);
+<p><a href="https://github.com/book-into-code/xiyouji">book-into-code/xiyouji</a></p>"#);
             for p in include_str!("../../../LICENSE").trim().split("\n\n") {
                 write!(s, r#"<p lang="en" xml:lang="en">{}</p>"#, esc(p)).unwrap();
             }
@@ -175,7 +175,7 @@ fn package(book: &Journey) -> String {
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="zh-Hans">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-<dc:identifier id="uid">https://github.com/books-into-code/xiyouji/releases/tag/v{}</dc:identifier>
+<dc:identifier id="uid">https://github.com/book-into-code/xiyouji/releases/tag/v{}</dc:identifier>
 <dc:title>西游记 · Rust 百回重述</dc:title>
 <dc:language>zh-Hans</dc:language>
 <dc:creator>西游记 Rust 重述项目贡献者</dc:creator>
