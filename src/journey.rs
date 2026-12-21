@@ -1,6 +1,7 @@
 use crate::{
     Art, Chapter, Event, Mountain, Orchard, PILGRIMS, Person, Rank, Scene, Status, Sutras, Treasure,
 };
+use crate::{SceneRef, StoryThread, Transfer, index::Index};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -46,6 +47,14 @@ impl State {
     }
     pub fn owner(&self, what: Treasure) -> Option<&'static str> {
         self.owners.get(&what).copied()
+    }
+    pub fn owners(&self) -> &BTreeMap<Treasure, &'static str> {
+        &self.owners
+    }
+    pub fn arts(&self, who: Person) -> impl Iterator<Item = Art> + '_ {
+        self.arts
+            .iter()
+            .filter_map(move |&(p, art)| (who == p).then_some(art))
     }
     pub fn inside(&self, item: Treasure) -> Option<&'static str> {
         self.trapped.get(&item).copied()
@@ -227,6 +236,15 @@ impl State {
                 }
                 self.crossed = true;
             }
+            摇铃(bell, who, expected) => {
+                self.holds(bell, who)?;
+                let actual = bell
+                    .bell_effect()
+                    .ok_or_else(|| format!("{bell}不是铃铛"))?;
+                if actual != expected {
+                    return Err(format!("{who}摇动{bell}只会{actual}，不能{expected}"));
+                }
+            }
             念紧箍咒 => {
                 self.holds(紧箍, "悟空")?;
                 self.check_art(唐僧, Art::紧箍咒)?;
@@ -303,12 +321,14 @@ pub struct Record {
 
 #[derive(Debug)]
 pub struct Journey {
+    index: Index,
     pub records: Vec<Record>,
     pub end: State,
 }
 
 impl Journey {
     pub fn replay(volumes: &'static [&'static [Chapter]]) -> Result<Self, TraceError> {
+        let mut index = Index::default();
         let mut state = State::default();
         let mut records = Vec::new();
         for chapter in volumes.iter().flat_map(|v| v.iter()) {
@@ -323,13 +343,20 @@ impl Journey {
             }
             let mut frames = Vec::new();
             for (idx, scene) in chapter.scenes.iter().enumerate() {
+                let at = SceneRef {
+                    chapter: number,
+                    scene: idx + 1,
+                    place: scene.place,
+                };
                 for &(event, code) in scene.events {
-                    state.act(event).map_err(|reason| TraceError {
-                        chapter: number,
-                        scene: idx + 1,
-                        code,
-                        reason,
-                    })?;
+                    index
+                        .apply(at, event, &mut state)
+                        .map_err(|reason| TraceError {
+                            chapter: number,
+                            scene: idx + 1,
+                            code,
+                            reason,
+                        })?;
                 }
                 frames.push(Frame {
                     scene,
@@ -339,6 +366,7 @@ impl Journey {
             records.push(Record { chapter, frames });
         }
         Ok(Self {
+            index,
             records,
             end: state,
         })
@@ -351,6 +379,19 @@ impl Journey {
     /// 指定回次的最后一幕。回次从一开始，超出正文范围时返回 None。
     pub fn after(&self, number: u8) -> Option<&State> {
         Some(&self.record(number)?.frames.last()?.state)
+    }
+
+    /// 按事件顺序列出一件宝物的全部转移，保留同一幕内的往返。
+    pub fn transfers(&self, item: Treasure) -> impl Iterator<Item = &Transfer> {
+        self.index
+            .transfers
+            .iter()
+            .filter(move |entry| entry.item == item)
+    }
+
+    /// 保留开篇顺序，包括已经了结的因缘。
+    pub fn threads(&self) -> &[StoryThread] {
+        &self.index.threads
     }
 
     pub fn trials(&self) -> impl Iterator<Item = (u8, &'static str, u8, usize, &'static str)> + '_ {

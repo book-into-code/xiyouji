@@ -11,6 +11,8 @@ const HELP: &str = "西游记　·　Rust 百回重述
   xiyouji state 27            查阅某回结束时的行程
   xiyouji toc                 列出目录
   xiyouji find 芭蕉扇         检索回目、地点、正文与事件
+  xiyouji treasure 紫金铃     按事件顺序查看宝物流转
+  xiyouji threads [关键词]     追溯因缘的起点和结局
   xiyouji trials              逐项查阅八十一难
   xiyouji verify              演算全书并核对结局";
 
@@ -48,6 +50,14 @@ fn cli(args: &[String], out: &mut impl Write) -> io::Result<()> {
         "help" | "--help" | "-h" => writeln!(out, "{HELP}"),
         "toc" if arg.is_empty() => text::toc(out, &book),
         "trials" if arg.is_empty() => text::trials(out, &book),
+        "treasure" => {
+            let item = arg
+                .trim()
+                .parse()
+                .map_err(|_| input("请指定书中的宝物，例如「紫金铃」"))?;
+            text::treasure(out, &book, item)
+        }
+        "threads" => text::threads(out, &book, arg.trim()),
         "read" | "trace" => {
             for record in selection(&book, if arg.is_empty() { "1" } else { arg })? {
                 text::show(out, record, cmd == "trace")?;

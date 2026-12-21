@@ -1,11 +1,13 @@
 //! 《西游记》百回重述。每幕同时包含供人阅读的叙述与供 Rust 执行的事件。
 //! 全书按同一条时间线运行，跳读时也先重放前因。
 mod book;
+mod index;
 mod journey;
 pub mod render;
 mod rules;
 
 pub use book::{BOOK, Chapter, Scene};
+pub use index::{SceneRef, StoryThread, Transfer};
 pub use journey::{Frame, Journey, Record, State, TraceError};
 pub use rules::*;
 

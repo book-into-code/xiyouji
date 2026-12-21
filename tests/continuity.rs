@@ -140,3 +140,67 @@ fn a_second_capture_undoes_the_rescue_at_little_thunderclap() {
     assert_eq!(s.owner(行李), Some("八戒"));
     assert!(xiyouji::PILGRIMS.iter().all(|&p| s.status(p) == 同行));
 }
+
+#[test]
+fn owning_a_counterfeit_does_not_grant_the_real_power() {
+    use xiyouji::BellEffect::*;
+    let mut s = after(70);
+    assert_eq!(s.owner(紫金铃), Some("赛太岁"));
+    assert_eq!(s.owner(假铃), None);
+    s.act(易手(紫金铃, "赛太岁", "悟空")).unwrap();
+    s.act(得宝(假铃, "赛太岁")).unwrap();
+    let before = s.clone();
+    assert!(s.act(摇铃(紫金铃, "赛太岁", 烟火飞沙)).is_err());
+    assert!(s.act(摇铃(假铃, "赛太岁", 烟火飞沙)).is_err());
+    assert!(s.act(摇铃(金箍棒, "悟空", 烟火飞沙)).is_err());
+    assert_eq!(before, s);
+    s.act(摇铃(假铃, "赛太岁", 空响)).unwrap();
+    s.act(摇铃(紫金铃, "悟空", 烟火飞沙)).unwrap();
+}
+
+#[test]
+fn a_scenes_last_owner_cannot_tell_the_whole_story() {
+    let j = run().unwrap();
+    let moves = j
+        .transfers(紫金铃)
+        .map(|m| (m.at.chapter, m.at.scene, m.to))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        moves,
+        [
+            (70, 2, Some("赛太岁")),
+            (70, 5, Some("金圣宫")),
+            (70, 5, Some("悟空")),
+            (70, 5, Some("赛太岁")),
+            (71, 2, Some("悟空")),
+            (71, 4, Some("观音")),
+        ]
+    );
+    assert_eq!(j.after(71).unwrap().owner(假铃), Some("赛太岁"));
+    assert_eq!(j.after(71).unwrap().owner(紫金铃), Some("观音"));
+    assert_eq!(
+        j.transfers(金箍棒)
+            .filter(|e| e.to == Some("独角兕"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn three_willow_leaves_wait_sixty_chapters() {
+    let j = run().unwrap();
+    let t = j
+        .threads()
+        .iter()
+        .find(|t| t.name.contains("三根柳叶"))
+        .unwrap();
+    assert_eq!(t.start.chapter, 15);
+    assert_eq!(t.resolution.unwrap().0.chapter, 75);
+    assert!(!j.after(14).unwrap().pending().contains(t.name));
+    for n in 15..75 {
+        let s = j.after(n).unwrap();
+        assert_eq!(s.owner(救命毫毛), Some("悟空"));
+        assert!(s.pending().contains(t.name));
+    }
+    assert!(!j.after(75).unwrap().pending().contains(t.name));
+}

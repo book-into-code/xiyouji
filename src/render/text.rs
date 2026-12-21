@@ -134,3 +134,39 @@ pub fn find(out: &mut impl Write, book: &Journey, term: &str) -> Result<()> {
     }
     writeln!(out, "共 {count} 处（每幕至多一条）")
 }
+
+pub fn treasure(out: &mut impl Write, book: &Journey, item: crate::Treasure) -> Result<()> {
+    writeln!(out, "〔{item}〕")?;
+    let mut entries = book.transfers(item).peekable();
+    if entries.peek().is_none() {
+        return writeln!(out, "尚未出场");
+    }
+    for e in entries {
+        writeln!(
+            out,
+            "{}　{} → {}",
+            e.at,
+            e.from.unwrap_or("入册"),
+            e.to.unwrap_or("脱落")
+        )?;
+    }
+    Ok(())
+}
+
+pub fn threads(out: &mut impl Write, book: &Journey, word: &str) -> Result<()> {
+    let mut count = 0;
+    for thread in book.threads() {
+        if !thread.name.contains(word)
+            && !thread.resolution.is_some_and(|(_, end)| end.contains(word))
+        {
+            continue;
+        }
+        count += 1;
+        writeln!(out, "{}　{}", thread.start, thread.name)?;
+        match thread.resolution {
+            Some((at, end)) => writeln!(out, "  → {at}　{end}")?,
+            None => writeln!(out, "  → 未了")?,
+        }
+    }
+    writeln!(out, "共 {count} 条因缘")
+}

@@ -6,6 +6,16 @@ macro_rules! names {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
         pub enum $name { $($v),+ }
 
+        impl std::str::FromStr for $name {
+            type Err = ();
+            fn from_str(name: &str) -> Result<Self, Self::Err> {
+                match name {
+                    $(stringify!($v) => Ok(Self::$v),)+
+                    _ => Err(()),
+                }
+            }
+        }
+
         impl fmt::Display for $name {
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                 f.write_str(match self { $(Self::$v => stringify!($v)),+ })
@@ -73,6 +83,19 @@ names! { pub enum Art {
     紧箍咒, 心经, 水战, 腾云, 瞌睡虫, 唤神, 避水诀, 隐身法, 解锁法, 悬丝诊脉,
     摄法, 避火诀, 扎根法, 大力法, 画地为牢, 元神出窍
 } }
+
+// 施法者能摇响赝品，只有真铃才会放出烟、火、沙。
+names! { pub enum BellEffect { 空响, 烟火飞沙 } }
+
+impl Treasure {
+    pub fn bell_effect(self) -> Option<BellEffect> {
+        match self {
+            Self::紫金铃 => Some(BellEffect::烟火飞沙),
+            Self::假铃 => Some(BellEffect::空响),
+            _ => None,
+        }
+    }
+}
 
 names! { pub enum Sutras {
     未取经, 无字经, 有字经, 经卷落水, 晒经留痕, 传入东土
@@ -156,6 +179,7 @@ pub enum Event {
     炉砖坠地,
     挥扇(Treasure, u8),
     翻越火焰山,
+    摇铃(Treasure, &'static str, BellEffect),
     念紧箍咒,
     取经(Sutras),
     授职(Person, Rank),
