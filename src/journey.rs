@@ -9,6 +9,7 @@ use std::fmt;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct State {
     people: BTreeMap<Person, Status>,
+    faces: BTreeMap<Person, (Person, Person)>,
     arts: BTreeSet<(Person, Art)>,
     owners: BTreeMap<Treasure, &'static str>,
     trapped: BTreeMap<Treasure, &'static str>,
@@ -26,6 +27,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             people: PILGRIMS.into_iter().map(|p| (p, Status::未现)).collect(),
+            faces: BTreeMap::new(),
             arts: BTreeSet::new(),
             owners: BTreeMap::new(),
             trapped: BTreeMap::new(),
@@ -44,6 +46,10 @@ impl Default for State {
 impl State {
     pub fn status(&self, who: Person) -> Status {
         self.people[&who]
+    }
+    /// 身份是查询的键。仅当取经人之间易容时，这里返回另一个人的面貌。
+    pub fn appearance(&self, who: Person) -> Person {
+        self.faces.get(&who).map_or(who, |&(_, face)| face)
     }
     pub fn owner(&self, what: Treasure) -> Option<&'static str> {
         self.owners.get(&what).copied()
@@ -128,6 +134,23 @@ impl State {
                     return Err(format!("{who}身在{current}，无法由{old}转为{new}"));
                 }
                 self.people.insert(who, new);
+            }
+            易容(caster, who, face) => {
+                self.check_art(caster, Art::七十二变)?;
+                if self.status(who) == 未现
+                    || self.status(face) == 未现
+                    || who == face
+                    || self.faces.contains_key(&who)
+                {
+                    return Err(format!("{who}不能再易容为{face}"));
+                }
+                self.faces.insert(who, (caster, face));
+            }
+            复貌(caster, who) => {
+                if !matches!(self.faces.get(&who), Some(&(p, _)) if caster == p) {
+                    return Err(format!("{caster}并未替{who}易容"));
+                }
+                self.faces.remove(&who);
             }
             习得(who, art) => {
                 if self.status(who) == 未现 || !self.arts.insert((who, art)) {
@@ -277,6 +300,9 @@ impl State {
         if !self.crossed || self.mountain != Mountain::断根 || self.owner(Treasure::紧箍).is_some()
         {
             return Err("火焰山还留着火种，或悟空还戴着紧箍".into());
+        }
+        if !self.faces.is_empty() {
+            return Err("取经人尚未恢复本来面目".into());
         }
         if !self.trapped.is_empty() {
             return Err("金银二童尚未脱身".into());

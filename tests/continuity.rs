@@ -204,3 +204,22 @@ fn three_willow_leaves_wait_sixty_chapters() {
     }
     assert!(!j.after(75).unwrap().pending().contains(t.name));
 }
+
+#[test]
+fn borrowed_faces_leave_powers_and_possessions_alone() {
+    use xiyouji::Art::七十二变;
+    let j = run().unwrap();
+    let mut s = j.after(78).unwrap().clone();
+    assert_eq!(s.appearance(唐僧), 悟空);
+    assert_eq!(s.appearance(悟空), 唐僧);
+    assert!(!s.knows(唐僧, 七十二变));
+    assert_eq!(s.owner(金箍棒), Some("悟空"));
+    assert_eq!(s.owner(九环锡杖), Some("唐僧"));
+    assert!(s.act(施展(唐僧, 七十二变)).is_err());
+    assert!(s.act(复貌(八戒, 唐僧)).is_err());
+    assert!(s.act(易容(悟空, 悟空, 唐僧)).is_err());
+    assert_eq!(&s, j.after(78).unwrap());
+    for p in [悟空, 唐僧] {
+        assert_eq!(j.after(79).unwrap().appearance(p), p);
+    }
+}

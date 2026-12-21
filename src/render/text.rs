@@ -57,7 +57,12 @@ pub fn state(out: &mut impl Write, s: &State) -> Result<()> {
             .ranks()
             .get(&who)
             .map_or_else(|| s.status(who).to_string(), ToString::to_string);
-        write!(out, "{who}〔{status}〕 ")?;
+        let face = s.appearance(who);
+        if face != who {
+            write!(out, "{who}〔{status}·{face}相〕 ")?;
+        } else {
+            write!(out, "{who}〔{status}〕 ")?;
+        }
     }
     writeln!(
         out,
