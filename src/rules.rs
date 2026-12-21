@@ -158,6 +158,12 @@ impl Mountain {
 }
 
 /// 这些变体就是全书使用的指令。对白与景物交给叙述，因果关系交给状态机。
+///
+/// 宝物不能填进法术参数。即使悟空持有金箍棒，以下表达式也无法通过类型检查。
+/// ```compile_fail,E0308
+/// use xiyouji::{Event::施展, Person::悟空, Treasure::金箍棒};
+/// let _ = 施展(悟空, 金箍棒);
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Event {
     转身(Person, Status, Status),
