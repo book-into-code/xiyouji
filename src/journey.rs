@@ -20,6 +20,7 @@ pub struct State {
     mountain: Mountain,
     orchard: Orchard,
     crossed: bool,
+    hoop_released: bool,
     chants: u16,
 }
 
@@ -38,6 +39,7 @@ impl Default for State {
             mountain: Mountain::default(),
             orchard: Orchard::default(),
             crossed: false,
+            hoop_released: false,
             chants: 0,
         }
     }
@@ -159,14 +161,17 @@ impl State {
             }
             施展(who, art) => self.check_art(who, art)?,
             得宝(item, to) => {
-                if to.is_empty() || self.owners.contains_key(&item) {
+                if to.trim().is_empty()
+                    || self.owners.contains_key(&item)
+                    || (item == 紧箍 && self.hoop_released)
+                {
                     return Err(format!("{item}不可重复入册或无主"));
                 }
                 self.owners.insert(item, to);
             }
             易手(item, from, to) => {
                 self.holds(item, from)?;
-                if from == to || to.is_empty() {
+                if from == to || to.trim().is_empty() {
                     return Err(format!("{item}没有新主人"));
                 }
                 self.owners.insert(item, to);
@@ -288,6 +293,7 @@ impl State {
                     return Err("悟空还未成佛".into());
                 }
                 self.owners.remove(&紧箍);
+                self.hoop_released = true;
             }
         }
         Ok(())
@@ -297,9 +303,8 @@ impl State {
         if self.trials.len() != 81 || self.sutras != Sutras::传入东土 || self.ranks.len() != 5 {
             return Err("难数、传经或五圣果位尚未圆满".into());
         }
-        if !self.crossed || self.mountain != Mountain::断根 || self.owner(Treasure::紧箍).is_some()
-        {
-            return Err("火焰山还留着火种，或悟空还戴着紧箍".into());
+        if !self.crossed || self.mountain != Mountain::断根 || !self.hoop_released {
+            return Err("尚未过山断火，或紧箍尚未脱落".into());
         }
         if !self.faces.is_empty() {
             return Err("取经人尚未恢复本来面目".into());
@@ -405,6 +410,14 @@ impl Journey {
     /// 指定回次的最后一幕。回次从一开始，超出正文范围时返回 None。
     pub fn after(&self, number: u8) -> Option<&State> {
         Some(&self.record(number)?.frames.last()?.state)
+    }
+
+    /// 按首次入册顺序列出宝物，包括后来脱落的紧箍。
+    pub fn treasures(&self) -> impl Iterator<Item = Treasure> + '_ {
+        self.index
+            .transfers
+            .iter()
+            .filter_map(|entry| entry.from.is_none().then_some(entry.item))
     }
 
     /// 按事件顺序列出一件宝物的全部转移，保留同一幕内的往返。

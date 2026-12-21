@@ -134,6 +134,16 @@ fn a_second_capture_undoes_the_rescue_at_little_thunderclap() {
         assert_eq!(s.status(p), 被擒);
     }
     assert_eq!(s.owner(行李), Some("黄眉"));
+    for item in [通关文牒, 锦襕袈裟, 紫金钵盂] {
+        let chain = j
+            .transfers(item)
+            .filter(|m| (65..=66).contains(&m.at.chapter))
+            .map(|m| m.to.unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(chain, ["黄眉", "悟空", "黄眉", "唐僧"]);
+        assert_eq!(s.owner(item), Some("黄眉"));
+        assert_eq!(j.after(66).unwrap().owner(item), Some("唐僧"));
+    }
     let s = j.after(66).unwrap();
     assert_eq!(s.owner(人种袋), Some("弥勒"));
     assert_eq!(s.owner(金铙), Some("弥勒"));
@@ -269,4 +279,71 @@ fn all_hundred_chapters_reach_their_ending() {
         assert_eq!(j.end.appearance(p), p);
     }
     j.end.finish().unwrap();
+}
+
+#[test]
+fn the_stolen_baggage_does_not_contain_the_bowl_sent_for_water() {
+    let j = run().unwrap();
+    let s = j.after(57).unwrap();
+    assert_eq!(s.owner(紫金钵盂), Some("唐僧"));
+    for item in [锦襕袈裟, 通关文牒] {
+        assert_eq!(s.owner(item), Some("六耳猕猴"));
+        assert_eq!(j.after(58).unwrap().owner(item), Some("唐僧"));
+    }
+}
+
+#[test]
+fn transfer_log_reconstructs_every_inventory() {
+    use std::collections::BTreeMap;
+    let j = run().unwrap();
+    let mut owners = BTreeMap::new();
+    let mut changes = BTreeMap::new();
+    for item in j.treasures() {
+        assert!(changes.insert(item, j.transfers(item).peekable()).is_none());
+    }
+    for r in &j.records {
+        for (k, frame) in r.frames.iter().enumerate() {
+            for (&item, log) in &mut changes {
+                while let Some(m) =
+                    log.next_if(|m| m.at.chapter == r.chapter.number && m.at.scene == k + 1)
+                {
+                    assert_eq!(m.at.place, frame.scene.place);
+                    assert_eq!(m.from, owners.remove(&item));
+                    if let Some(person) = m.to {
+                        owners.insert(item, person);
+                    }
+                }
+            }
+            assert_eq!(frame.state.owners(), &owners);
+        }
+    }
+    assert!(changes.values_mut().all(|log| log.next().is_none()));
+}
+
+#[test]
+fn the_last_trial_and_the_empty_bowl_cannot_be_skipped() {
+    use xiyouji::{Rank::*, Sutras::*};
+    let j = run().unwrap();
+    let mut s = j.record(98).unwrap().frames[2].state.clone();
+    assert_eq!(s.sutras(), 无字经);
+    assert!(s.act(取经(有字经)).is_err());
+    assert!(s.act(取经(传入东土)).is_err());
+    assert!(s.act(授职(悟空, 斗战胜佛)).is_err());
+    s.act(易手(紫金钵盂, "唐僧", "阿傩、伽叶")).unwrap();
+    s.act(取经(有字经)).unwrap();
+    assert!(s.act(历难(81, "通天河落水")).is_err());
+    s.act(取经(经卷落水)).unwrap();
+    assert!(s.act(取经(晒经留痕)).is_err());
+    s.act(历难(81, "通天河落水")).unwrap();
+    assert!(s.act(历难(82, "再来一难")).is_err());
+    s.act(取经(晒经留痕)).unwrap();
+    assert!(s.act(取经(传入东土)).is_err());
+    s.act(易手(通关文牒, "唐僧", "唐太宗")).unwrap();
+    s.act(取经(传入东土)).unwrap();
+    assert!(s.act(授职(八戒, 斗战胜佛)).is_err());
+    assert!(s.act(箍落).is_err());
+    let mut s = j.end;
+    assert!(s.act(箍落).is_err());
+    assert!(s.act(得宝(紧箍, "观音")).is_err());
+    s.finish().unwrap();
 }
