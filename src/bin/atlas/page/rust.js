@@ -3,7 +3,7 @@
    代码里的人名、宝物、法术和指令都能点，在侧卷里展开。 */
 
 const RS = D.rust;
-const REPO = 'https://github.com/books-as-code/xiyouji/blob/main/';
+const REPO = 'https://github.com/books-into-code/xiyouji/blob/main/';
 const ENUM_OF = {};
 for (const [en, vals] of Object.entries(D.enums)) for (const v of vals) if (!(v in ENUM_OF)) ENUM_OF[v] = en;
 

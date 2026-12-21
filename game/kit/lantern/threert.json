@@ -8,8 +8,8 @@
   "renderer": "webgl",
   "resolution": 1080,
   "description": "在日出前把火种送到归灯塔。一部使用共用规则引擎的原创海岛短篇。",
-  "web": "https://books-as-code.github.io/xiyouji/play/lantern/",
-  "package": "https://books-as-code.github.io/xiyouji/play/lantern/",
+  "web": "https://books-into-code.github.io/xiyouji/play/lantern/",
+  "package": "https://books-into-code.github.io/xiyouji/play/lantern/",
   "input": {
     "keyboard": { "needs": ["input.text", "input.pointer"] },
     "touch": { "needs": ["input.touch"], "controls": "direct" }

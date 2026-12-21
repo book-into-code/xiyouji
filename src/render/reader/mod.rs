@@ -38,7 +38,7 @@ pub fn write(out: &mut impl Write, book: &Journey) -> Result<()> {
         r#"<footer>
 <details><summary>底本与许可</summary>
 <p>依明代百回本《西游记》重新讲述。参考维基文库《西游记》与古登堡计划第 23962 号电子本。回目沿用旧题，短题、白话正文与事件另写。</p>
-<p>books-as-code/xiyouji · v{} · MIT</p>
+<p>books-into-code/xiyouji · v{} · MIT</p>
 <pre lang="en">{}</pre></details></footer>
 <script>{}</script>
 </body></html>"#,

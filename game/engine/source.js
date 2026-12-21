@@ -52,7 +52,7 @@ function agentPane(ctx, index, onPatch, cleanup) {
           "a",
           {
             class: "link",
-            href: "https://github.com/books-as-code/xiyouji/tree/main/game/macos",
+            href: "https://github.com/books-into-code/xiyouji/tree/main/game/macos",
             target: "_blank",
             rel: "noopener noreferrer",
           },

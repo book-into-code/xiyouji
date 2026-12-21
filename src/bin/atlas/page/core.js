@@ -324,7 +324,7 @@ function statusLook(st) {
 /* ───── 共用组件 ───── */
 function gameHref(i) {
   const base = location.protocol.startsWith('http') && location.pathname.startsWith('/xiyouji/')
-    ? '/xiyouji/play/' : 'https://books-as-code.github.io/xiyouji/play/';
+    ? '/xiyouji/play/' : 'https://books-into-code.github.io/xiyouji/play/';
   if (i == null) return base;
   const e = E[i], sc = S[e.s];
   return base + '?pause&event=' + [sc.c, sc.k, e.i].join('.');

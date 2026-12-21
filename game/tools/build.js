@@ -68,7 +68,7 @@ if (manifest.novel?.folder) {
     files,
     ...compile("game/rules", "xiyouji_world"),
     path: "game/story/universe.rs",
-    repo: "books-as-code/xiyouji",
+    repo: "books-into-code/xiyouji",
     adapter: join(game, "story/journey.js"),
     atlas,
     reader: cargo("run", ...opts, "--", "html"),
