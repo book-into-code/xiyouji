@@ -6,9 +6,13 @@
 
 **全书完结** · 二十卷一百回，501 幕，八十一难。67 件宝物可追溯，175 条因缘均有交代。从花果山第一声石响，到悟空抬手摸了摸额头，正文 71,578 字符（含标点）。
 
+**直接阅读**　[离线阅读器](https://github.com/pocket-nexus/xiyouji/releases/download/v1.0.0/xiyouji.html) · [EPUB 电子书](https://github.com/pocket-nexus/xiyouji/releases/download/v1.0.0/xiyouji.epub) · [纯文本](https://github.com/pocket-nexus/xiyouji/releases/download/v1.0.0/xiyouji.txt) · [发行说明与校验值](https://github.com/pocket-nexus/xiyouji/releases/tag/v1.0.0)
+
+下载 HTML 后用浏览器打开，点「试演 → 人物身份 → 删去这步」，看悟空若从未离队，哪一回会出错。想知道书里的事件怎样约束后文，可以直接读 [DSL 设计](#dsl-设计)。
+
 ## 开卷
 
-只需 Rust 1.85 或更高版本和 Cargo。无第三方依赖，克隆后可离线运行。
+本地运行源码只需 Rust 1.85 或更高版本和 Cargo。无第三方依赖，克隆后可离线运行。
 
 ```sh
 git clone https://github.com/pocket-nexus/xiyouji.git
