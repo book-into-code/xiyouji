@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.85"
 description = "一部可以运行的中文章回小说，百回《西游记》Rust 重述"
 license = "MIT"
-repository = "https://github.com/books-into-code/xiyouji"
+repository = "https://github.com/book-into-code/xiyouji"
 publish = false
 default-run = "xiyouji"
 

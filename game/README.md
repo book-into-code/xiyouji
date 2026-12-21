@@ -1,6 +1,6 @@
 # 万象西行 · ThreeRT 小说游戏
 
-[跟随队伍](https://books-into-code.github.io/xiyouji/play/?speed=4) · [全程山河](https://books-into-code.github.io/xiyouji/play/?view=sky&pause) · [劫变挑战](https://books-into-code.github.io/xiyouji/play/?challenge=3) · [六岛航行《潮灯》](https://books-into-code.github.io/xiyouji/play/lantern/)
+[跟随队伍](https://book-into-code.github.io/xiyouji/play/?speed=4) · [全程山河](https://book-into-code.github.io/xiyouji/play/?view=sky&pause) · [劫变挑战](https://book-into-code.github.io/xiyouji/play/?challenge=3) · [六岛航行《潮灯》](https://book-into-code.github.io/xiyouji/play/lantern/)
 
 玩家可以一直在云上看，也可以在一个事件发生时，改变它，看看这部书还能不能走到结局。原著、被改坏的世界和后来修好的世界都能各自重播。
 
@@ -16,11 +16,11 @@
 
 ## 读代码与改写
 
-[第二十七回的源码](https://books-into-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=source)打开后只有代码和位置。点文件名或按 `⌘P` / `Ctrl+P` 临时打开查找，输入 `v06.rs`、`src/journey.rs:139`、`:56`、`转身` 或 `31.5.4`。点路径后的数字或按 `⌘G` / `Ctrl+G` 直接定位行号。按退格键可回到前一处，Esc 关闭。
+[第二十七回的源码](https://book-into-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=source)打开后只有代码和位置。点文件名或按 `⌘P` / `Ctrl+P` 临时打开查找，输入 `v06.rs`、`src/journey.rs:139`、`:56`、`转身` 或 `31.5.4`。点路径后的数字或按 `⌘G` / `Ctrl+G` 直接定位行号。按退格键可回到前一处，Esc 关闭。
 
 ![源码直接定位到转身事件](../docs/west-source.webp)
 
-[改写这一步](https://books-into-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=edit)在独立窗口进行。手动输入一个有类型的事件，按「预演」检查后文。也可以跳过，或恢复原书的事件。游戏展示当前分支与建议的差异，只有「保存为 Git 分支」才会创建新世界。
+[改写这一步](https://book-into-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=edit)在独立窗口进行。手动输入一个有类型的事件，按「预演」检查后文。也可以跳过，或恢复原书的事件。游戏展示当前分支与建议的差异，只有「保存为 Git 分支」才会创建新世界。
 
 | 改动 | 实际结果 |
 | --- | --- |
@@ -41,7 +41,7 @@
 ("31.5.4", None),
 ```
 
-仓库已迁入 [Books Into Code](https://github.com/books-into-code)。浏览器按域名隔离数据，新站不会自动显示旧站的本地分支。如果旧版页面还开着，请先在「世界」里导出 Git 存档，再关闭页面。已下载的 `xiyouji.bundle` 仍可按下文克隆。
+仓库已迁入 [Book Into Code](https://github.com/book-into-code)。浏览器按域名隔离数据，新站不会自动显示旧站的本地分支。如果旧版页面还开着，请先在「世界」里导出 Git 存档，再关闭页面。已下载的 `xiyouji.bundle` 仍可按下文克隆。
 
 点「世界」可以比较、回放和下载。`xiyouji.bundle` 是包含所有本地分支、提交和重建源码的标准 Git v2 bundle。`HEAD` 指向导出时选择的世界。它的历史从这本书的源码快照开始，不含 GitHub 项目的历史、已编译资源和文档截图。游戏不会把私人改动推到公共仓库。
 
