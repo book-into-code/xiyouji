@@ -83,10 +83,10 @@ fn chapter(out: &mut impl Write, book: &Journey, record: &Record) -> Result<()> 
             k,
             esc(at.place)
         )?;
+        events(out, book, at, f)?;
         for p in f.scene.paragraphs {
             writeln!(out, "<p>{}</p>", esc(p))?;
         }
-        events(out, book, at, f)?;
         writeln!(out, "</section>")?;
     }
     writeln!(out, r##"<nav class="turn" aria-label="第{number}回翻页">"##)?;

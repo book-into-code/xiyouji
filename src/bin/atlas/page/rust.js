@@ -9,6 +9,11 @@ for (const [en, vals] of Object.entries(D.enums)) for (const v of vals) if (!(v 
 
 /* ───── 着色 ───── */
 const RS_KW = new Set('as break const continue crate else enum false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type use where while macro_rules'.split(' '));
+const TYPE_PAGES = {
+  Person: 'names', Treasure: 'names', Art: 'names', Rank: 'names', Status: 'permits',
+  Event: 'event', Scene: 'scene', Chapter: 'scene', State: 'state', Abilities: 'const',
+  Sutras: 'machines', Mountain: 'machines', Orchard: 'machines', Journey: 'rehearse',
+};
 const RS_LIT = new Set(['Some', 'None', 'Ok', 'Err']);
 const RS_TOKEN = /(\/\/.*$)|("(?:\\.|[^"\\])*")|('[a-z_]+)(?!')|(\b\d[\d_]*\b)|(\$[a-z_]+)|([A-Za-z_][A-Za-z0-9_]*!?)|([\u3400-\u9fff]+!?)/g;
 function rsCjk(w) {
@@ -33,6 +38,7 @@ function rsLine(line) {
     else if (life) out.push(h('span', { class: 'r-life' }, life));
     else if (num) out.push(h('span', { class: 'r-num' }, num));
     else if (mvar) out.push(h('span', { class: 'r-var' }, mvar));
+    else if (Object.hasOwn(TYPE_PAGES, id)) out.push(h('a', { class: 'r-ty', 'data-page': '', href: href('rust', TYPE_PAGES[id]), title: '在天书中查阅 ' + id }, id));
     else if (id) out.push(id.endsWith('!') ? h('span', { class: 'r-mac' }, id) : RS_KW.has(id) ? h('span', { class: 'r-kw' }, id)
       : RS_LIT.has(id) ? h('span', { class: 'r-lit' }, id) : /^[A-Z]/.test(id) ? h('span', { class: 'r-ty' }, id) : id);
     else if (cjk) out.push(rsCjk(cjk));
@@ -165,41 +171,41 @@ function abilityMatrix() {
 }
 
 /* ───── 天书页 ───── */
+let stateChapter = 27;
 VIEWS.rust = {
   label: '天书',
   render(root, arg) {
     const page = h('div', { class: 'page rust-page' });
     root.append(page);
-    page.append(pageHead('天书', '这部书底下是一个 Rust 库：名字是枚举，剧情是 Event 的变体，局面是 State，规则是 State::act 里的一支支 match。下面的代码都是库里的原样源码，标着文件和行号；旁边是它在书里管着的东西。代码里的人名、宝物、指令都能点。', 'Rust'));
     const SECTIONS = [
       ['scene', '一幕书', '幕! → Scene', secScene], ['names', '名字', 'names! 生成的枚举', secNames], ['event', '剧情', 'enum Event', secEvent],
       ['state', '局面', 'struct State', secState], ['act', '规则', 'State::act', secAct], ['permits', '身份', 'Status::permits', secPermits],
       ['const', '编译期', 'const fn assert_abilities', secConst], ['machines', '机关', 'Mountain · Orchard · Sutras', secMachines],
       ['finish', '合卷', 'State::finish', secFinish], ['rehearse', '试演', 'Journey::rehearse', secRehearse],
     ];
+    const active = SECTIONS.find(([id]) => id === arg) || SECTIONS.find(([id]) => id === 'state');
+    const [id, title, sub, build] = active;
     const toc = h('nav', { class: 'toc', 'aria-label': '天书目录' });
-    const main = h('div', { class: 'rust-main' });
-    page.append(h('div', { class: 'rust-layout' }, toc, main));
-    const tocLinks = [];
-    SECTIONS.forEach(([id, title, sub, build], i) => {
-      const a = h('a', { href: href('rust', id), 'data-page': '', onclick: ev => { ev.preventDefault(); replace('rust', id); document.getElementById('rs-' + id).scrollIntoView({ behavior: 'smooth' }); } },
-        h('span', { class: 'n' }, cn(i + 1)), h('b', null, title), h('small', null, sub));
-      tocLinks.push(a);
-      toc.append(a);
-      const sec = h('section', { class: 'rs-sec', id: 'rs-' + id, 'data-id': id },
-        h('div', { class: 'rs-sec-h' }, h('span', { class: 'rs-no' }, cn(i + 1)), h('h2', null, title), h('code', null, sub)));
-      main.append(sec);
-      build(sec);
+    const menu = h('select', { 'aria-label': '天书目录', onchange: e => go('rust', e.target.value) });
+    SECTIONS.forEach(([key, name, item], i) => {
+      const here = key === id;
+      toc.append(h('a', { href: href('rust', key), 'data-page': '', class: here ? 'on' : '', 'aria-current': here ? 'page' : null, title: item },
+        h('span', { class: 'n' }, cn(i + 1)), h('b', null, name), h('small', null, item)));
+      menu.append(h('option', { value: key, selected: here }, `${cn(i + 1)}　${name} · ${item}`));
     });
-    const io = new IntersectionObserver(entries => {
-      for (const en of entries) if (en.isIntersecting) {
-        const id = en.target.dataset.id;
-        for (const a of tocLinks) a.classList.toggle('on', a.getAttribute('href') === href('rust', id));
-      }
-    }, { rootMargin: '-20% 0px -70% 0px' });
-    for (const sec of main.children) io.observe(sec);
-    CLEANUP.push(() => io.disconnect());
-    if (arg) requestAnimationFrame(() => { const el = document.getElementById('rs-' + arg); if (el) el.scrollIntoView(); });
+    const index = SECTIONS.indexOf(active);
+    const sec = h('section', { class: 'rs-sec', id: 'rs-' + id, 'data-id': id },
+      h('div', { class: 'rs-sec-h' }, h('span', { class: 'rs-no' }, cn(index + 1)), h('h1', null, title), h('code', null, sub),
+        h('label', { class: 'rs-menu' }, '目录 ⌄', menu)));
+    page.append(h('div', { class: 'rust-layout' }, toc, sec));
+    build(sec);
+    const neighbours = h('nav', { class: 'rs-next', 'aria-label': '相邻章节' });
+    for (const delta of [-1, 1]) {
+      const next = SECTIONS[index + delta];
+      if (next) neighbours.append(h('a', { href: href('rust', next[0]), 'data-page': '', rel: delta < 0 ? 'prev' : 'next' },
+        (delta < 0 ? '‹ ' : '') + next[1], h('code', null, next[2]), delta > 0 ? ' ›' : ''));
+    }
+    sec.append(neighbours);
   },
 };
 
@@ -283,10 +289,10 @@ function secEvent(sec) {
 }
 
 function secState(sec) {
-  sec.append(lead(ic('State'), ' 是任意时刻的局面。每执行一笔，', ic('act'), ' 就改动其中几个字段。拖动书页，看第几回结束时每个字段是什么；刚变过的字段会亮一下。最右是会改动这个字段的指令。'));
-  let c = 27;
+  sec.append(lead('第二十七回，', ic('转身(悟空, 同行, 离队)'), ' 改写了 ', ic('people'), '。拖到第三十一回，看悟空归队。点类型名查定义，点朱印读指令。'));
+  let c = stateChapter;
   const label = h('b', { class: 'num' });
-  const slider = h('input', { type: 'range', min: 0, max: 100, value: c, 'aria-label': '第几回结束时', style: 'flex:1' });
+  const slider = h('input', { type: 'range', min: 0, max: C.length, value: c, 'aria-label': '第几回结束时', style: 'flex:1' });
   const sub = h('span', { class: 'small muted' });
   const readLink = h('a', { class: 'small' }, '读这一回原文');
   const fields = [];
@@ -299,15 +305,20 @@ function secState(sec) {
       const val = h('span', { class: 'fv-wrap' });
       const ws = [...(WRITERS[f] || new Map()).entries()].sort((a, b) => b[1] - a[1]);
       fields.push({ f, val });
-      return [val, h('span', { class: 'writers' }, ws.slice(0, 6).map(([k, n]) => h('a', { href: href('kind', k), title: `${k} · ${n} 笔改过它` }, stamp(KIND_GLYPH[k]))), ws.length > 6 ? h('small', null, `+${ws.length - 6}`) : null)];
+      return [val, h('span', { class: 'writers' }, ws.slice(0, 6).map(([k, n]) => h('a', { href: href('kind', k), 'aria-label': k, title: `${k} · ${n} 笔改过它` }, stamp(KIND_GLYPH[k]))), ws.length > 6 ? h('small', null, `+${ws.length - 6}`) : null)];
     },
   });
   box.classList.add('state-box');
   let prev = null;
   function draw() {
+    stateChapter = c;
     const st = c === 0 ? D.initial : sceneEnd[lastSceneOf(c)];
     label.textContent = c === 0 ? '开卷之前' : `第${c}回结束时`;
+    slider.setAttribute('aria-valuetext', label.textContent);
+    earlier.disabled = c === 0;
+    later.disabled = c === C.length;
     sub.textContent = c === 0 ? 'State::default()' : `〈${C[c - 1].title}〉`;
+    readLink.textContent = c === 0 ? '读第一回原文' : '读这一回原文';
     readLink.setAttribute('href', readHref(c === 0 ? 0 : lastSceneOf(c)));
     for (const { f, val } of fields) {
       val.replaceChildren(fieldValue(f, st));
@@ -318,11 +329,10 @@ function secState(sec) {
     prev = st;
   }
   slider.addEventListener('input', () => { c = Number(slider.value); draw(); });
-  const step = d => { c = Math.max(0, Math.min(100, c + d)); slider.value = c; draw(); };
-  sec.append(h('div', { class: 'card scrub' }, h('div', { class: 'row' },
-    h('button', { class: 'btn', type: 'button', onclick: () => step(-1) }, '‹'), slider, h('button', { class: 'btn', type: 'button', onclick: () => step(1) }, '›'),
-    label, sub, readLink)),
-  box);
+  const step = d => { c = Math.max(0, Math.min(C.length, c + d)); slider.value = c; draw(); };
+  const earlier = h('button', { class: 'btn', type: 'button', 'aria-label': '上一回', onclick: () => step(-1) }, '‹');
+  const later = h('button', { class: 'btn', type: 'button', 'aria-label': '下一回', onclick: () => step(1) }, '›');
+  sec.append(h('div', { class: 'card scrub' }, h('div', { class: 'row' }, earlier, slider, later, label, sub, readLink)), box);
   draw();
   sec.append(rsBlock(RS.items['State::default'], { title: '开卷时的局面：impl Default', fold: 6 }));
 }

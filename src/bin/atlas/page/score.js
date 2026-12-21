@@ -5,8 +5,8 @@ VIEWS.score = {
   label: '总谱',
   render(root) {
     const LABEL_W = 148, AXIS_H = 46;
-    let w = Number(localStorage.getItem('atlas.w') || 7);
-    const collapsed = new Set(JSON.parse(localStorage.getItem('atlas.collapsed') || '[]'));
+    let w = Number(loadSetting('localStorage', 'atlas.w') || 7);
+    const collapsed = new Set(JSON.parse(loadSetting('localStorage', 'atlas.collapsed') || '[]'));
 
     const bar = h('div', { class: 'score-bar' });
     const scroller = h('div', { class: 'score-scroll', tabindex: 0, 'aria-label': '总谱，方向键移动选中的幕' });
@@ -27,7 +27,7 @@ VIEWS.score = {
     zoom.addEventListener('input', () => {
       const center = (scroller.scrollLeft + (scroller.clientWidth - LABEL_W) / 2) / w;
       w = Number(zoom.value);
-      localStorage.setItem('atlas.w', w);
+      saveSetting('localStorage', 'atlas.w', w);
       draw();
       scroller.scrollLeft = center * w - (scroller.clientWidth - LABEL_W) / 2;
     });
@@ -154,7 +154,7 @@ VIEWS.score = {
     }
     function toggle(key) {
       if (collapsed.has(key)) collapsed.delete(key); else collapsed.add(key);
-      localStorage.setItem('atlas.collapsed', JSON.stringify([...collapsed]));
+      saveSetting('localStorage', 'atlas.collapsed', JSON.stringify([...collapsed]));
       const left = scroller.scrollLeft;
       draw();
       scroller.scrollLeft = left;

@@ -225,12 +225,12 @@ VIEWS.treasures = {
     if (!t) {
       // 图鉴
       const input = h('input', { type: 'search', placeholder: '找一件宝贝，或一个人', 'aria-label': '筛选法宝' });
-      let order = localStorage.getItem('atlas.tsort') || 'first';
+      let order = loadSetting('localStorage', 'atlas.tsort') || 'first';
       let who = null;
       const grid = h('div', { class: 'codex' });
       const count = h('span', { class: 'small muted' });
       const whoBtns = PILGRIMS.map(p => h('button', { type: 'button', title: `${p}拿过的`, 'aria-pressed': 'true', onclick: () => { who = who === p ? null : p; fill(); } }, face(p)));
-      const sortSeg = h('div', { class: 'seg' }, [['first', '按现世先后'], ['moves', '按易手多少']].map(([k, label]) => h('button', { type: 'button', 'aria-pressed': String(order === k), onclick: () => { order = k; localStorage.setItem('atlas.tsort', k); fill(); } }, label)));
+      const sortSeg = h('div', { class: 'seg' }, [['first', '按现世先后'], ['moves', '按易手多少']].map(([k, label]) => h('button', { type: 'button', 'aria-pressed': String(order === k), onclick: () => { order = k; saveSetting('localStorage', 'atlas.tsort', k); fill(); } }, label)));
       function fill() {
         const qq = input.value.trim();
         let list = T.order.slice();

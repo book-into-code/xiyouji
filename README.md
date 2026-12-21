@@ -1,49 +1,26 @@
-# 西游记 · Rust 百回重述
+# 用 Rust 重写《西游记》
 
-> 那天，东海边的石头先睁了眼。
+[**翻开天书**](https://book-into-code.github.io/xiyouji/)　·　[逐幕对照](https://book-into-code.github.io/xiyouji/reader.html?trace=c27-s5)　·　[百回源码](src/book)　·　[状态机](src/journey.rs)　·　[DSL 设计](#dsl-设计)
 
-一部可以运行的中文章回小说。每一幕都把新写的白话故事与 Rust 事件放在一起。读到白虎岭，悟空接过贬书，真的离开了队伍。翻到宝象国，程序仍记得他不在。
+第二十七回，唐僧递出贬书。[`转身(悟空, 同行, 离队)`](src/book/v06.rs#L56) 改写了 `State` 里的一条记录。第三十一回，悟空要归队时，Rust 会先查他到底走没走。
 
-**全书完结** · 二十卷一百回，501 幕，八十一难。67 件宝物可追溯，175 条因缘均有交代。从花果山第一声石响，到悟空抬手摸了摸额头，正文 71,578 字符（含标点）。
+```rust
+use xiyouji::{run, Person::悟空, Status::{同行, 离队}};
 
-**在线看图**　[西游演算](https://book-into-code.github.io/xiyouji/)：人物、法宝、八十一难、因果、总谱，点到哪里都能就近读原文；「天书」把底层的 Rust 源码逐段摊开。另有[在线阅读器](https://book-into-code.github.io/xiyouji/reader.html)。
+let book = run().unwrap();
+assert_eq!(book.after(27).unwrap().status(悟空), 离队);
+assert_eq!(book.after(31).unwrap().status(悟空), 同行);
+```
 
-**直接阅读**　[离线阅读器](https://github.com/book-into-code/xiyouji/releases/download/v1.0.0/xiyouji.html) · [EPUB 电子书](https://github.com/book-into-code/xiyouji/releases/download/v1.0.0/xiyouji.epub) · [纯文本](https://github.com/book-into-code/xiyouji/releases/download/v1.0.0/xiyouji.txt) · [发行说明与校验值](https://github.com/book-into-code/xiyouji/releases/tag/v1.0.0)
+[![天书 · 第二十七回末的 struct State，逐行对照人物处境、法术、宝物与未了因缘](docs/atlas-rust.webp)](https://book-into-code.github.io/xiyouji/#rust/state)
 
-下载 HTML 后用浏览器打开，点「试演 → 人物身份 → 删去这步」，看悟空若从未离队，哪一回会出错。想知道书里的事件怎样约束后文，可以直接读 [DSL 设计](#dsl-设计)。
+在[局面](https://book-into-code.github.io/xiyouji/#rust/state)里拖动回次，代码每行旁边就是当时的值。也可以[删去悟空离队这一笔](https://book-into-code.github.io/xiyouji/reader.html?lab=c27-s5-e3)，看后文还能走多远。
 
-**[进入三维西行](https://book-into-code.github.io/xiyouji/play/)**　[一分钟看完取经路](https://book-into-code.github.io/xiyouji/play/?speed=32) · [劫变挑战](https://book-into-code.github.io/xiyouji/play/?challenge=3) · [读悟空离队的源码](https://book-into-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=source) · [试玩第二本《潮灯》](https://book-into-code.github.io/xiyouji/play/lantern/)
-
-**网页存档**　新站无法读取旧域名下的分支。旧页面若仍开着，请在旧页点「世界 → 下载 Git bundle」。[查看备份和克隆方法](game/README.md#平行世界与-git)
-
-[![万象西行，队伍走到火焰山以东](docs/west.webp)](https://book-into-code.github.io/xiyouji/play/?chapter=59&pause)
-
-## 万象西行
-
-你在云上看他们自己走。把镜头拉远，可以看见八十一难落在怎样一条路上。跟到近处，能看见谁还在队中、扇子有没有熄掉山火。用 32 倍速，约一分钟走完百回的 1,331 条事件。也可以挑战一局，六次劫变，只有三张护符和一次预知后果的机会。
-
-**试着让悟空留下。** 打开[第二十七回第五幕](https://book-into-code.github.io/xiyouji/play/?pause&event=27.5.3&panel=edit)，点「跳过」。到了第三十一回，悟空要从离队变回同行，可他从未离开。把这个世界保存为 Git 分支，在「看冲突 → 改写此处」再跳过 `31.5.4`，新分支就能用 1,329 步走到经书传入东土。两个世界和原著都还在。
-
-**读规则。** 地图上点「源码」直接读当前那一行。点「转身」能看到 Rust 如何检查旧身份，点行号能回到对应场景。文件名也能点，输入文件名、行号或 `回.幕.事件` 即可定位。
-
-**自己写一本。** 故事与判定写在 Rust，浏览器和 ThreeRT Remix for Mac 共用游戏包。用 `node game/tools/new-book.js ../my-book 我的书` 从六岛航行的样书开始。可直接在网页手改和导出多分支 Git 仓库。需要使用自己登录的 Codex 或 Claude Code 时，再由网页唤起扩展版客户端并逐次确认。
-
-[游戏、Git 与创作指南](game/README.md) · [macOS 扩展与构建](game/macos/README.md) · [另一部书的规则和场景](game/kit/lantern/README.md)
-
-<details>
-<summary>看全程地图、劫变和只读代码窗口</summary>
-
-![西行全程与地标](docs/west-map.webp)
-
-![六次劫变中的第一次，等待决定是否使用护符](docs/west-challenge.webp)
-
-![打开第二十七回，代码窗口直接定位高亮悟空离队的一行](docs/west-source.webp)
-
-</details>
+全书二十卷一百回，501 幕，1,331 笔事件。每一幕都把新写的白话故事与 Rust 指令放在一起。合卷时核对八十一难、175 条因缘与五人的果位。另有 67 件宝物可以逐笔追溯。
 
 ## 开卷
 
-小说、命令行、阅读器和图谱只需 Rust 1.85 或更高版本和 Cargo，无第三方依赖，克隆后可离线运行。三维游戏另需 WebAssembly 目标和 Node.js，见[本地构建](game/README.md#本地构建)。
+使用 Rust 1.85 或以上版本和 Cargo。小说、命令行、阅读器和图谱均无第三方依赖，克隆后可以离线运行。
 
 ```sh
 git clone https://github.com/book-into-code/xiyouji.git
@@ -67,6 +44,8 @@ cargo test --offline
 
 ## 离线阅读器与电子书
 
+[在线阅读器](https://book-into-code.github.io/xiyouji/reader.html) · [离线阅读器](https://github.com/book-into-code/xiyouji/releases/download/v1.0.0/xiyouji.html) · [EPUB 电子书](https://github.com/book-into-code/xiyouji/releases/download/v1.0.0/xiyouji.epub) · [纯文本](https://github.com/book-into-code/xiyouji/releases/download/v1.0.0/xiyouji.txt) · [发行说明与校验值](https://github.com/book-into-code/xiyouji/releases/tag/v1.0.0)
+
 ```sh
 cargo run --offline --quiet -- html > xiyouji.html
 cargo run --offline --quiet -- epub > xiyouji.epub
@@ -77,21 +56,14 @@ cargo run --offline --quiet -- read all > xiyouji.txt
 
 **HTML** 适合对照事件和试演。用浏览器打开生成的文件。书页、图画与索引都已内嵌，断网也能读。允许本地存储时会记住停读的幕次和阅读设置。禁用脚本后可以直接滚动读完整部书。
 
-- 点 **Rust** 对照每幕的事件，展开「幕末人物与未了因缘」查看角色、面貌和已会的法术。点「前因」或「后果」在对应两幕之间跳转。
+- 在线阅读器首次打开默认对照每幕的 Rust 事件，点 **Rust** 可收起。展开「幕末人物与未了因缘」查看角色、面貌和已会的法术。点「前因」或「后果」在对应两幕之间跳转。
 - 点 **试演**，可以改一条指令，看第一处冲突出现在哪一回。想自己挑一条，打开 Rust 对照后点那一行的「试演」。
 - **故事簿** 里有五圣行迹、法术、宝物、因缘与八十一难。查「紫金铃」能看到剥皮亭那一夜的三次易手。
 - 按 `/` 搜索全书，左右方向键翻回，`Aa` 调整字号、字体和夜读配色。地址末尾的 `#c27-s5` 直达第二十七回第五幕，`?trace=c27-s5` 同时展开事件和人物状态。
 
-<details>
-<summary>展开看第一回书页</summary>
-
-![离线阅读器，第一回「水帘后面有座桥」](docs/reader.png)
-
-</details>
-
 ## 西游演算
 
-[在线版](https://book-into-code.github.io/xiyouji/)由 `main` 分支自动构建。本地运行：
+[在线版](https://book-into-code.github.io/xiyouji/)由 `main` 分支自动构建。用下面的命令在本地启动或导出。
 
 ```sh
 cargo run --offline --release --bin atlas
@@ -100,31 +72,14 @@ cargo run --offline --release --bin atlas -- export xiyouji-atlas.html
 
 第一行在 `127.0.0.1:7878` 起一个本地服务，第二行输出单文件静态页，断网也能打开。页面数据和源码片段都在构建时从库里取出：改了剧情或规则，重新运行就会更新。
 
-- **人物** 是首页。五位取经人各有一本账：被擒、负伤、离队、变虎，一次一张卡，配原文、难簿上记作第几难、后来怎么脱身、同时落难的还有谁。下面是神通、行囊、身份变化和全书行迹。
+- [**天书**](https://book-into-code.github.io/xiyouji/#rust/state) 是首页。`幕!` 宏、`names!` 生成的枚举、`enum Event`、`struct State`、`State::act` 的每一支 `match`、`Status::permits`、编译期的 `assert_abilities`、几处机关、`State::finish` 和 `Journey::rehearse` 都能点开查看原始定义和在书中的用法。
+- [**人物**](https://book-into-code.github.io/xiyouji/#people) 五位取经人各有一本账：被擒、负伤、离队、变虎，一次一张卡，配原文、难簿上记作第几难、后来怎么脱身、同时落难的还有谁。下面是神通、行囊、身份变化和全书行迹。
 - **法宝** 是 67 件宝物的图鉴：每件经过谁的手、在谁手里多久，以及人宝关系网。
 - **八十一难** 九难一组，每难附一句原文。
 - **因果** 把 175 条伏笔画成从埋下到收束的红线。
 - **总谱** 一列一幕，把 501 幕里的难簿、人物处境、神通和宝物持有排成一张谱。
-- **天书** 摊开库里的原样源码：`幕!` 宏、`names!` 生成的枚举、`enum Event`、`struct State`、`State::act` 的每一支 `match`、`Status::permits`、编译期的 `assert_abilities`、几处机关、`State::finish` 和 `Journey::rehearse`。代码旁标着它在书里管着的东西，拖动书页可以看任意一回结束时 `State` 的每个字段。
 
 点页面里的任何一回、一件宝物或一个人名，右侧会抽出一卷侧卷，当前页面原地不动。侧卷里读那一幕原文，朱批所指的段落已经标出，可以往前、往后接着读，也可以从侧卷里继续点下去。顶上的来路记着走过的每一卷，‹ 退回上一卷，Esc 收起；要真正跳转，点「整页打开」。
-
-![人物页：点悟空第二次被擒，侧卷展开第三十三回原文](docs/atlas-people.webp)
-
-![天书：拖到第二十七回结束时，State 的每个字段与改动它的指令](docs/atlas-rust.webp)
-
-<details>
-<summary>展开看更多截图</summary>
-
-![天书·规则：State::act 中「转身」一支，旁注每条检查与改动](docs/atlas-act.webp)
-
-![法宝：紫金铃在第七十至七十一回间五度易手](docs/atlas-treasure.webp)
-
-![八十一难：九难一组，每难附一句原文](docs/atlas-trials.webp)
-
-![总谱：第二十七回第五幕，悟空接过贬书离队](docs/atlas-score.webp)
-
-</details>
 
 ## DSL 设计
 
@@ -132,8 +87,10 @@ cargo run --offline --release --bin atlas -- export xiyouji-atlas.html
 
 比如三打白骨精，贬书上的字和悟空在海边落的泪写进正文。谁拿走了贬书、谁离开了队伍、师徒间还有什么事没了结，则写成事件。下面把[第二十七回](src/book/v06.rs)最后一幕缩短，保留影响后文的五条指令。
 
-```text
-幕!("山石作砚", [
+```rust
+use xiyouji::{幕, Event::*, Person::悟空, Status::*, Treasure::贬书};
+
+let scene = 幕!("山石作砚", [
     得宝(贬书, "唐僧"),
     易手(贬书, "唐僧", "悟空"),
     转身(悟空, 同行, 离队),
@@ -142,7 +99,8 @@ cargo run --offline --release --bin atlas -- export xiyouji-atlas.html
 ],
     "三藏在石头上磨墨，悟空站在一旁，看他一笔一画写完贬书。",
     "到了东海，他停在云里，抹了许久的眼睛。"
-)
+);
+assert_eq!(scene.events.len(), 5);
 ```
 
 ### 剧情怎样变成状态
@@ -213,13 +171,6 @@ assert!(matches!(test.verdict, Verdict::Conflict(e) if e.chapter == 31));
 ```
 
 离线版导出时，Rust 对全书每条指令各做一次删除试验，还在七个场景预设了换人、换物等选项。网页直接展示这些结果。要替换为任意合法的 Rust 事件，可把上例的 `None` 改成 `Some(事件)`。地址末尾加 `?lab=c79-s1-e1` 可直达第七十九回第一幕第一条指令。
-
-<details>
-<summary>展开看换面之后的法术试演</summary>
-
-![将施法者从悟空换成唐僧，试演当场拒绝七十二变](docs/rehearsal.png)
-
-</details>
 
 ### 用 Rust 写自己的短篇
 

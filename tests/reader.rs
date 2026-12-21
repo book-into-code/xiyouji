@@ -14,6 +14,10 @@ fn every_scene_and_event_reaches_the_offline_edition() {
     let (scenes, events, _) = book.counts();
     assert_eq!(html.matches("<article ").count(), book.records.len());
     assert_eq!(html.matches(r#"class="scene""#).count(), scenes);
+    for scene in html.split(r#"class="scene""#).skip(1) {
+        let (before_text, _) = scene.split_once("<p>").unwrap();
+        assert!(before_text.contains(r#"class="trace""#));
+    }
     assert_eq!(html.matches("<code>").count(), events);
     assert_eq!(html.matches(r#"class="try""#).count(), events);
     assert_eq!(html.matches(r#"data-caption="删去这步""#).count(), events);

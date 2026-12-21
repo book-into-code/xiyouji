@@ -79,6 +79,6 @@ VIEWS.trials = {
       openPeek('read', e ? `${c}.${S[e.s].k}` : `${c}.1`, e ? { e: e.idx } : null);
     });
     chart.append(cross, dot, hit);
-    page.append(h('div', { class: 'card', style: 'margin-top:18px' }, h('h2', null, '一回一回攒下的难'), h('p', { class: 'sub' }, '阶梯线是每一回结束时已经记下的难数，虚线是平均每回 0.81 难的参照。平台说明连着几回没记难，陡坡说明一回里记了好几难。点任何一回读原文。'), chart));
+    page.append(h('div', { class: 'card', style: 'margin-top:18px' }, h('h2', null, '一回一回攒下的难'), h('p', { class: 'sub' }, '阶梯线是每一回结束时已经记下的难数，虚线是平均每回 0.81 难的参照。平台说明连着几回没记难，陡坡说明一回里记了好几难。点任何一回读原文。'), h('div', { style: 'overflow-x:auto' }, chart)));
   },
 };

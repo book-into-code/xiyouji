@@ -77,7 +77,7 @@ article,.scene,#register,#cast { scroll-margin-top:calc(var(--bar) + 24px) }
   text-indent:2em; line-break:strict; margin-top:.65em; overflow-wrap:anywhere; hanging-punctuation:allow-end;
 }
 .scene p:first-of-type { margin-top:0 }
-.trace { padding:16px 21px; color:var(--ink); background:var(--wash); border-left:2px solid var(--sea); margin-top:23px; font-size:14px; line-height:1.85 }
+.trace { padding:16px 21px; color:var(--ink); background:var(--wash); border-left:2px solid var(--sea); margin:15px 0 23px; font-size:14px; line-height:1.85 }
 .trace header,.trace>div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px }
 .trace a,.trace header,.trace summary { font-size:13px; color:var(--sea) }
 .trace a:hover { text-decoration:underline }

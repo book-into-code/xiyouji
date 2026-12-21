@@ -351,7 +351,7 @@
   const query = new URLSearchParams(location.search);
   const demo = resolve(query.get("trace"));
   const trial = document.getElementById(query.get("lab"));
-  setComparison(!!demo || !!prefs.compare);
+  setComparison(!!demo || prefs.compare !== false);
   root.classList.add("js");
   if (demo && demo.matches(".scene")) $("details",demo).open = true;
   const start = demo || trial?.closest(".scene") || resolve(prefs.last) || chapters[0];

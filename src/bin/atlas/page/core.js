@@ -178,19 +178,25 @@ function frag(...kids) { const f = document.createDocumentFragment(); append(f, 
 /* ───── 路由 ───── */
 const VIEWS = {};
 const TABS = [
+  ['rust', '天书', '这部书底下的 Rust：枚举、事件、状态与检查'],
+  '|',
   ['people', '人物', '五圣列传：身份、遭遇、神通、行囊'],
   ['treasures', '法宝', '法宝图鉴：六十七件宝贝的来去'],
   ['trials', '八十一难', '九九八十一难，各在哪一回'],
   ['threads', '因果', '一百七十五条伏笔，从埋下到收束'],
   ['score', '总谱', '全书全景：每一行一条线索'],
-  '|',
-  ['rust', '天书', '这部书底下的 Rust：枚举、事件、状态与检查'],
 ];
-const HOME = 'people';
-const SEL = { scene: Number(sessionStorage.getItem('atlas.scene') || 0) };
+const HOME = 'rust';
+function loadSetting(store, name) {
+  try { return window[store].getItem(name); } catch { return null; }
+}
+function saveSetting(store, name, value) {
+  try { window[store].setItem(name, value); } catch { /* 离线或禁用存储时只保留本页状态 */ }
+}
+const SEL = { scene: Number(loadSetting('sessionStorage', 'atlas.scene') || 0) };
 function select(si) {
   SEL.scene = Math.max(0, Math.min(S.length - 1, si));
-  sessionStorage.setItem('atlas.scene', SEL.scene);
+  saveSetting('sessionStorage', 'atlas.scene', SEL.scene);
 }
 function href(view, arg, q) {
   let x = '#' + view;
@@ -217,8 +223,8 @@ function render() {
   if (LAST_HASH != null) SCROLL.set(LAST_HASH, scrollY);
   // 只能在侧卷里看的地址（某一幕原文、某种指令……）直接打开时，正页落在首页，侧卷随即展开
   let peekAfter = null;
-  if (!VIEWS[r.view]) {
-    if (typeof PEEK_TYPES !== 'undefined' && PEEK_TYPES[r.view]) peekAfter = r;
+  if (!Object.hasOwn(VIEWS, r.view)) {
+    if (Object.hasOwn(PEEK_TYPES, r.view)) peekAfter = r;
     r = { view: HOME, arg: '', q: new URLSearchParams() };
   }
   KEYS = null;
@@ -232,10 +238,12 @@ function render() {
     if (a.dataset.view === r.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   VIEWS[r.view].render(root, r.arg, r.q);
-  document.title = (VIEWS[r.view].label || '') + ' · 西游演算';
+  const topic = root.querySelector('.rs-sec-h code')?.textContent;
+  document.title = (topic ? topic + ' · ' : '') + VIEWS[r.view].label + ' · 西游演算';
   LAST_HASH = location.hash;
   const back = SCROLL.get(location.hash);
-  if (back != null && !r.arg) requestAnimationFrame(() => scrollTo(0, back));
+  if (r.view === 'rust') scrollTo(0, 0);
+  else if (back != null && !r.arg) requestAnimationFrame(() => scrollTo(0, back));
   if (peekAfter) openPeek(peekAfter.view, peekAfter.arg, peekAfter.q);
 }
 document.addEventListener('keydown', ev => {
@@ -322,20 +330,13 @@ function statusLook(st) {
 }
 
 /* ───── 共用组件 ───── */
-function gameHref(i) {
-  const base = location.protocol.startsWith('http') && location.pathname.startsWith('/xiyouji/')
-    ? '/xiyouji/play/' : 'https://book-into-code.github.io/xiyouji/play/';
-  if (i == null) return base;
-  const e = E[i], sc = S[e.s];
-  return base + '?pause&event=' + [sc.c, sc.k, e.i].join('.');
-}
 function playEvent(i) {
   if (window.parent !== window) {
     return h('button', { class: 'game-link', type: 'button', onclick: () => {
       window.parent.postMessage({ type: 'atlas.seek', index: i }, '*');
     } }, '定位到山河');
   }
-  return h('a', { class: 'game-link', href: gameHref(i) }, '在此处分岔');
+  return null;
 }
 function sceneTag(si) { const sc = S[si]; return `${sc.c}·${sc.k}`; }
 function sceneName(si) { const sc = S[si]; return `第${sc.c}回第${sc.k}幕 · ${sc.place}`; }
