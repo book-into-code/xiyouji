@@ -1,4 +1,5 @@
 // Copy a minimal independent authoring project. The template and all tools run locally.
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,6 +24,7 @@ export function template(files, repo = null, displayName = null) {
         "game/panels.css",
         "game/index.html",
         "game/tests/git.test.js",
+        "game/tests/template.test.js",
         "game/tests/timeline.test.js",
       ].includes(path)
     ) {
@@ -31,6 +33,10 @@ export function template(files, repo = null, displayName = null) {
   }
   const m = JSON.parse(files[prefix + "threert.json"]);
   if (displayName) {
+    // A newly authored book can share an origin, title and initial Rust sources
+    // with its template. Persist the new identity in both manifests exactly once.
+    m.novel.repo = null;
+    m.id = "local.threert.book" + randomUUID().replaceAll("-", "");
     m.name = m.novel.title = displayName;
     m.novel.seal = Array.from(displayName)[0];
     m.description = displayName + " · 使用 ThreeRT 推演的 Rust 故事";
@@ -39,9 +45,9 @@ export function template(files, repo = null, displayName = null) {
   if (repo) {
     if (!/^[a-zA-Z0-9][\w.-]*\/[a-zA-Z0-9][\w.-]*$/.test(repo)) throw Error("仓库需要是 owner/repo");
     m.novel.repo = repo;
-    const [owner, name] = repo.toLowerCase().split("/");
-    m.id = "io.github." + owner + "." + name;
-    m.web = m.package = "https://" + owner + ".github.io/" + name + "/";
+    const [owner, name] = repo.split("/");
+    m.id = "io.github." + owner.toLowerCase() + "." + name.toLowerCase();
+    m.web = m.package = "https://" + owner.toLowerCase() + ".github.io/" + name + "/";
   }
   output["threert.json"] = JSON.stringify(m, null, 2) + "\n";
   output[prefix + "threert.json"] = output["threert.json"];
