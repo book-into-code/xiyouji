@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 1200" width="800" height="1200" xml:lang="zh-Hans">
+  <title>西游记 · Rust 百回重述</title>
+  <rect width="800" height="1200" fill="#faf8f1"/>
+  <rect x="31" y="31" width="738" height="1138" stroke="#a1a797" stroke-width="1.5" fill="none"/>
+  <g text-anchor="middle" fill="#223a37" font-family="Songti SC, Noto Serif CJK SC, SimSun, serif">
+    <path d="M225 143h65m220 0h65" stroke="#bb503a" stroke-width="1.5"/>
+    <text x="400" y="153" fill="#ae452b" font-size="27">二十卷 · 一百回</text>
+    <text x="405" y="342" font-size="139" font-weight="bold" letter-spacing="15">西游记</text>
+    <text x="400" y="429" font-size="34" letter-spacing="6">Rust 百回重述</text>
+    <g transform="translate(370 493)">
+      <rect width="60" height="60" rx="4" fill="#b24b36"/>
+      <path fill="none" d="M9 12L51 11M11 22L49 21 49 48 11 49Z M24 12Q26 36 11 40M34 12L34 32Q34 36 40 36L49 36" stroke="#faf8f1" stroke-width="3"/>
+    </g>
+    <text x="400" y="1091" font-size="25" letter-spacing="3">花果山　 ·　 灵山　 ·　 长安</text>
+  </g>
+  <g transform="translate(32 609) scale(.9946)">{{LANDSCAPE}}</g>
+</svg>

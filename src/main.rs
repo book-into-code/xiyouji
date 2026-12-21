@@ -1,4 +1,4 @@
-use std::io::{self, Write};
+use std::io::{self, IsTerminal, Write};
 use xiyouji::{Journey, Record, render::text};
 
 const HELP: &str = "西游记　·　Rust 百回重述
@@ -18,6 +18,7 @@ const HELP: &str = "西游记　·　Rust 百回重述
   xiyouji threads [关键词]     追溯因缘的起点和结局
   xiyouji trials              逐项查阅八十一难
   xiyouji html                输出单文件离线阅读器，可重定向到 book.html
+  xiyouji epub                输出电子书，请重定向到 book.epub
   xiyouji verify              演算全书并核对结局";
 
 fn input(msg: &str) -> io::Error {
@@ -111,6 +112,14 @@ fn cli(args: &[String], out: &mut impl Write) -> io::Result<()> {
         }
         "find" if !arg.trim().is_empty() => text::find(out, &book, arg.trim()),
         "html" if arg.is_empty() => xiyouji::render::reader::write(out, &book),
+        "epub" if arg.is_empty() => {
+            if io::stdout().is_terminal() {
+                return Err(input(
+                    "请把二进制电子书写到文件，例如 xiyouji epub > book.epub",
+                ));
+            }
+            xiyouji::render::epub::write(out, &book)
+        }
         "verify" if arg.is_empty() => {
             let (s, e, c) = book.counts();
             writeln!(

@@ -1,4 +1,5 @@
 //! 终端、离线书页与电子书都使用同一份回放记录。
+pub mod epub;
 pub mod text;
 
 pub fn numeral(n: u8) -> String {

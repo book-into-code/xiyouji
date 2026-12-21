@@ -1,0 +1,22 @@
+body { margin: 4%; font-family: serif; line-height: 1.85; }
+p { margin: .6em 0; text-align: justify; text-indent: 2em; orphans: 2; widows: 2; }
+h1,h2,h3,header { page-break-after: avoid; break-after: avoid; }
+h1 { font-size: 1.68em; line-height: 1.45; letter-spacing: .05em; margin: .3em 0; }
+h2 { font-size: 1.15em; line-height: 1.65; margin: 1.75em 0 .55em; }
+h3 { font-size: 1.05em; margin: 1em 0 .3em; }
+header { margin: 2em 0; text-align: center; padding-bottom: 1.3em; border-bottom: 1px solid #a8a89a; }
+header p { margin: .2em 0; text-align: center; text-indent: 0; }
+.number, h2 span { color: #ad4930; letter-spacing: .08em; font-size: .88em; }
+a { text-decoration: none; color: inherit; }
+ol { list-style-type: none; padding: 0; }
+nav ol ol { padding: .5em 0 .6em 1em; }
+li { margin: .35em 0; }
+nav span { font-size: 1.1em; font-weight: bold; }
+nav small { display: block; padding-left: 1em; }
+.entry { margin: .8em 0; page-break-inside: avoid; }
+.entry p,.entry a,.credits p { text-indent: 0; text-align: left; }
+.entry a { display: block; margin: .25em 0; }
+.entry small { opacity: .8; }
+.credits [lang="en"] { font-size: .75em; line-height: 1.45; }
+.cover { margin: 0; padding: 0; text-align: center; }
+.cover img { width: 100%; max-width: 100%; height: auto; }
