@@ -1,0 +1,1012 @@
+diff --git a/docs/WEB-PACKAGES.md b/docs/WEB-PACKAGES.md
+new file mode 100644
+index 00000000..90f02304
+--- /dev/null
++++ b/docs/WEB-PACKAGES.md
+@@ -0,0 +1,62 @@
++# Web packages in ThreeRT for macOS
++
++A project can opt into running its installed HTML entry in a dedicated WKWebView. This lets a game share the exact same WebGL, WebAssembly and DOM code with its website. Projects without the descriptor keep their existing native renderer, input and ray tracing paths.
++
++## Project and package
++
++Publish `threert.json` as in [Projects](PROJECTS.md). Set `web` and `package` to an HTTPS directory. In `files.json` keep the format 1 module plan, name the HTML file in `html` and add this descriptor.
++
++```json
++{
++  "webApp": {
++    "version": 1,
++    "capabilities": ["localHarness", "saveBundle", "exportGit"]
++  }
++}
++```
++
++Put the HTML document, its JavaScript and every other local asset in `files` with byte size and SHA-256. The app checks the installed manifest against the recorded digest, verifies each asset, and checks that the module entry matches its plan. Total asset size is limited to 96 MiB. This verifies integrity against the downloaded manifest. Users should still choose publishers they trust.
++
++Each project gets its own WKWebsiteDataStore identifier, a local scheme host and an in-memory snapshot of those assets. All requests resolve against the snapshot. The scheme handler sets a Content Security Policy that permits local scripts, inline code, WebAssembly and local frames. The main document can only navigate to the declared entry. Use relative asset paths. The host rejects bridge requests from subframes and unrelated views.
++
++## Capabilities
++
++The main frame can check for `window.webkit?.messageHandlers?.threeRTHarness` and use WebKit's promise-based message handler. The name is versioned in the message body. Authorize only the capabilities your game needs.
++
++```js
++const host = window.webkit?.messageHandlers?.threeRTHarness
++const send = (action, args = {}) => host.postMessage({version: 1, action, ...args})
++const {providers, capabilities} = await send("info")
++```
++
++| Action | Input | Response and user interaction |
++| --- | --- | --- |
++| `firstFrame` | none | Optional signal after the first draw. Updates the player state for test hooks. |
++| `info` | none | `{version, providers, capabilities}`. Each provider has `id`, `name` and `available`. Availability checks the executable only. |
++| `generate` | `{provider: "codex" or "claude", prompt: string}` | A native sheet presents the publisher, provider, executable, full prompt and billing notice. One approval allows one CLI invocation. The response is `{text}`. Decline or failure rejects the promise. |
++| `cancel` | none | Stops the pending request or confirmation. Closing the game also stops its runner. |
++| `saveBundle` | `{bundle: base64}` | A save panel asks where to write a v2 Git bundle. |
++| `exportGit` | `{bundle: base64}` | The user chooses a parent folder. The host creates a fresh bare repository with System Git, checks it with `git fsck --strict --full`, removes the temporary remote and selects it in Finder. |
++
++Both export operations accept at most 24 MiB decoded. A cancelled file panel returns `{cancelled:true}`. The package cannot specify a file path, pass shell arguments or provide a Git URL. Bare export uses a fresh directory, local protocol only, disabled hooks, empty templates and isolated Git configuration. Review unfamiliar repositories before building their code.
++
++`LocalHarness` looks for an installed CLI in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` or `~/.npm-global/bin`. It invokes an approved binary directly with fixed arguments in a disposable working directory. The prompt goes through standard input. Model calls can use the provider's account and network. The prompt limit is 48 KiB, the response limit 128 KiB and the timeout 150 seconds. The CLI receives a limited environment for sign-in and proxy settings. No raw CLI error stream or credentials are returned to the game. The host offers text generation. Games must validate model output and require a separate user action for any persistent change.
++
++## Browser handoff
++
++`threert-remix://github.com/owner/repo?remix=...` carries a URL-escaped Base64 value of at most 7,000 characters. The installed project receives it under `?remix=` on its local URL. The content is project-defined and untrusted. Include a revision, a playhead and any compact edits. Omit private prompts, credentials and command lines. A link may open an installed project. A first installation still goes through the project page. A link never authorizes a model call.
++
++## Test locally
++
++From a built checkout, the following tests use temporary executables and a bundle you provide. They require no account.
++
++```sh
++swiftc -parse-as-library macos/ThreeRT/LocalHarness.swift macos/tests/harness.swift -o macos/build/test-harness
++macos/build/test-harness
++swiftc -parse-as-library macos/ThreeRT/WorldArchive.swift macos/tests/archive.swift -o macos/build/test-archive
++macos/build/test-archive /path/to/game.bundle
++testdata=$(node macos/tests/stage-web.mjs /path/to/game/dist github.com/owner/repo)
++open -n macos/build/ThreeRT.app --env THREERT_NO_UPDATES=1 --env THREERT_DATA="$testdata" --env THREERT_OPEN=github.com/owner/repo
++```
++
++Use an unpublished test repository ID for local staging. A published package may update from its live manifest on launch. A local build with `ThreeRTPreview` set to true in its Info.plist skips Sparkle and keeps its library and cache in `ThreeRT Remix` directories.
+diff --git a/macos/README.md b/macos/README.md
+index 6b310f67..52ff02d6 100644
+--- a/macos/README.md
++++ b/macos/README.md
+@@ -29,6 +29,10 @@ and indirect light. The HUD of a title is a WKWebView over the game, as the Andr
+   Max), until the first frame.
+ - **Updates.** Sparkle 2 from `https://threert.dev/releases/appcast.xml`, as since 0.3.0.
+
++## Installed web games
++
++Projects can opt into a verified HTML player with per-project storage. The optional local harness asks before each Codex or Claude Code invocation. Git bundle export and standalone bare Git repositories have separate capabilities. See [Web packages](../docs/WEB-PACKAGES.md) for the package, bridge, browser handoff and test commands.
++
+ ## Build
+
+ Needs Xcode 16+, [xcodegen](https://github.com/yonaskolb/XcodeGen), Rust with the `aarch64-apple-darwin` target,
+diff --git a/macos/ThreeRT/App.swift b/macos/ThreeRT/App.swift
+index 83ee1e80..bf5fa6de 100644
+--- a/macos/ThreeRT/App.swift
++++ b/macos/ThreeRT/App.swift
+@@ -66,9 +66,9 @@ struct GameCommands: Commands {
+     @ObservedObject var player: PlayerState
+
+     var body: some Commands {
+-        let rays = app.playing ? player.raySwitch(preference: settings.rayTracing) : nil
++        let rays = app.playing && app.webPackage == nil ? player.raySwitch(preference: settings.rayTracing) : nil
+         CommandMenu("Game") {
+-            Button("Restart") { Page.shared.retry() }.keyboardShortcut("r").disabled(!app.playing)
++            Button("Restart") { app.restart() }.keyboardShortcut("r").disabled(!app.playing)
+             // The action reads the switch when it runs: a menu keeps the closure of the body it was built from.
+             Button(rays?.lit ?? settings.rayTracing ? "Turn Ray Tracing Off" : "Turn Ray Tracing On") {
+                 guard let now = Page.shared.state.raySwitch(preference: Preferences.shared.rayTracing), now.toggles else { return }
+@@ -96,7 +96,22 @@ struct RootView: View {
+                 case .detail(let id):
+                     DetailView(id: id).id(id).transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 28)), removal: .opacity))
+                 case .player:
+-                    PlayerScreen()
++                    if let package = app.webPackage {
++                        WebPlayer(package: package, ready: {
++                            guard app.webPackage?.id == package.id else { return }
++                            Page.shared.state.presented = true
++                            Page.shared.state.stage = "Playing"
++                            NotificationCenter.default.post(name: .pagePresented, object: nil)
++                        }, report: { message in
++                            guard app.webPackage?.id == package.id else { return }
++                            Page.shared.state.failure = message
++                            app.notice = message
++                        }, firstFrame: {
++                            if app.webPackage?.id == package.id { Page.shared.state.drawn = true }
++                        }).id(package.id)
++                    } else {
++                        PlayerScreen()
++                    }
+                 }
+                 if let notice = app.notice {
+                     VStack {
+@@ -137,7 +152,7 @@ struct TopBar: View {
+                     .font(.title).foregroundStyle(Ink.bone).lineLimit(1)
+                 if state.locked { Text("Esc releases the mouse").font(.caption).foregroundStyle(Ink.mute) }
+                 Spacer(minLength: 12)
+-                if let rays = state.raySwitch(preference: settings.rayTracing) { RayPill(state: rays) }
++                if app.webPackage == nil, let rays = state.raySwitch(preference: settings.rayTracing) { RayPill(state: rays) }
+             case .detail:
+                 Button { app.back() } label: { Label("Library", systemImage: "chevron.left") }
+                     .buttonStyle(InkButtonStyle(kind: .ghost, inset: true))
+diff --git a/macos/ThreeRT/AppState.swift b/macos/ThreeRT/AppState.swift
+index f94176f2..d203243e 100644
+--- a/macos/ThreeRT/AppState.swift
++++ b/macos/ThreeRT/AppState.swift
+@@ -20,6 +20,14 @@ final class AppState: ObservableObject {
+     @Published var settingsShown = false
+     @Published var notice: String?
+     @Published var playerView: PlayerView?
++    #if os(macOS)
++    @Published var webPackage: WebPackage?
++    private var transfer: (id: String, remix: String)?
++    func restart() {
++        if let package = webPackage { play(package.project) }
++        else { Page.shared.retry() }
++    }
++    #endif
+
+     var playing: Bool { if case .player = screen { return true } else { return false } }
+
+@@ -33,6 +41,29 @@ final class AppState: ObservableObject {
+     func play(_ id: String) {
+         let library = Library.shared
+         do {
++            #if os(macOS)
++            let remix = transfer?.id.lowercased() == id.lowercased() ? transfer?.remix : nil
++            transfer = nil
++            if let project = library.project(id), let web = try library.webPackage(project, remix: remix) {
++                if !playing { returnTo = screen }
++                if playerView != nil { Page.shared.close(); playerView = nil }
++                let state = Page.shared.state
++                state.stage = "Opening web package"
++                state.presented = false
++                state.drawn = false
++                state.failure = nil
++                state.locked = false
++                state.received = 0
++                state.expected = web.assets.values.reduce(Int64(0)) { $0 + Int64($1.count) }
++                state.served = state.expected
++                state.rayOpen(hybrid: false, locked: false)
++                webPackage = web
++                screen = .player(id)
++                Recents.played(id)
++                return
++            }
++            webPackage = nil
++            #endif
+             let launch: Launch
+             if let t = library.titles.first(where: { $0.id == id }) { launch = try library.launch(t) }
+             else if let p = library.project(id) { launch = try library.launch(p) }
+@@ -61,6 +92,9 @@ final class AppState: ObservableObject {
+     }
+
+     func stop() {
++        #if os(macOS)
++        webPackage = nil
++        #endif
+         Page.shared.close()
+         playerView = nil
+         screen = returnTo == .library ? .library : returnTo
+@@ -75,6 +109,20 @@ final class AppState: ObservableObject {
+         }
+         if playing { stop() }
+         let id = "github.com/" + repo
++        #if os(macOS)
++        transfer = nil
++        if ["threert", "threert-remix"].contains(url.scheme ?? ""), url.host == "github.com",
++           let token = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "remix" })?.value,
++           token.utf8.count <= 7000, Data(base64Encoded: token) != nil {
++            transfer = (id, token)
++            if let project = Library.shared.project(id), Library.shared.installed(project) {
++                // The installed copy works without GitHub. start() already has a bounded update check.
++                screen = .detail(project.id)
++                start(project)
++                return
++            }
++        }
++        #endif
+         if Library.shared.project(id) != nil { screen = .detail(Library.shared.project(id)!.id) }
+         Task {
+             do {
+diff --git a/macos/ThreeRT/Info.plist b/macos/ThreeRT/Info.plist
+index 9c0521e6..c36a7713 100644
+--- a/macos/ThreeRT/Info.plist
++++ b/macos/ThreeRT/Info.plist
+@@ -27,7 +27,7 @@
+   <!-- threert://github.com/<owner>/<repo>: open a GitHub project (docs/PROJECTS.md). -->
+   <key>CFBundleURLTypes</key><array><dict>
+     <key>CFBundleURLName</key><string>ThreeRT project</string>
+-    <key>CFBundleURLSchemes</key><array><string>threert</string><string>threerts</string></array>
++    <key>CFBundleURLSchemes</key><array><string>threert</string><string>threerts</string><string>threert-remix</string></array>
+   </dict></array>
+ </dict>
+ </plist>
+diff --git a/macos/ThreeRT/Library.swift b/macos/ThreeRT/Library.swift
+index ee4f10f7..60e1f733 100644
+--- a/macos/ThreeRT/Library.swift
++++ b/macos/ThreeRT/Library.swift
+@@ -38,6 +38,9 @@ struct PackageFiles: Decodable {
+     /// The page's module plan (android/runtime/modules.ts), kept as JSON.
+     var modules: [String: Any] = [:]
+     var hybrid: [String: Any]?
++    #if os(macOS)
++    var webApp: WebPackage.Descriptor?
++    #endif
+
+     enum Keys: String, CodingKey { case format, name, version, renderer, entry, html, resolution, files }
+     init(from decoder: Decoder) throws {
+@@ -57,6 +60,11 @@ struct PackageFiles: Decodable {
+         let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+         files.modules = raw["modules"] as? [String: Any] ?? [:]
+         files.hybrid = raw["hybrid"] as? [String: Any]
++        #if os(macOS)
++        if let descriptor = raw["webApp"] {
++            files.webApp = try JSONDecoder().decode(WebPackage.Descriptor.self, from: JSONSerialization.data(withJSONObject: descriptor))
++        }
++        #endif
+         guard files.format == 1 else { throw Failure("This package needs a newer ThreeRT (format \(files.format))") }
+         guard let entry = files.modules[files.entry] as? [String: Any], entry["sha256"] is String else { throw Failure("The package's files.json has no plan for \(files.entry)") }
+         return files
+@@ -273,14 +281,16 @@ final class Library: ObservableObject {
+     /// "owner/repo", "github.com/owner/repo", an https://github.com address or a threert:// link → "owner/repo".
+     nonisolated static func repo(from text: String) -> String? {
+         var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+-        for prefix in ["threert://", "threerts://", "https://", "http://"] where s.lowercased().hasPrefix(prefix) { s = String(s.dropFirst(prefix.count)) }
++        for prefix in ["threert://", "threerts://", "threert-remix://", "https://", "http://"] where s.lowercased().hasPrefix(prefix) { s = String(s.dropFirst(prefix.count)) }
+         if s.lowercased().hasPrefix("www.") { s = String(s.dropFirst(4)) }
+         if s.lowercased().hasPrefix("github.com/") { s = String(s.dropFirst("github.com/".count)) }
++        s = String(s.prefix { $0 != "?" && $0 != "#" })
+         let parts = s.split(separator: "/").prefix(2).map { String($0) }
+         guard parts.count == 2 else { return nil }
+         let name = parts[1].hasSuffix(".git") ? String(parts[1].dropLast(4)) : parts[1]
+         let ok = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_."))
+-        guard !parts[0].isEmpty, !name.isEmpty, parts[0].unicodeScalars.allSatisfy(ok.contains), name.unicodeScalars.allSatisfy(ok.contains) else { return nil }
++        guard !parts[0].isEmpty, !name.isEmpty, parts[0] != ".", parts[0] != "..", name != ".", name != "..",
++              parts[0].unicodeScalars.allSatisfy(ok.contains), name.unicodeScalars.allSatisfy(ok.contains) else { return nil }
+         return parts[0] + "/" + name
+     }
+
+@@ -500,6 +510,38 @@ final class Library: ObservableObject {
+         saveProjects()
+     }
+
++    #if os(macOS)
++    func webPackage(_ project: Project, remix: String?) throws -> WebPackage? {
++        guard installed(project) else { return nil }
++        let manifest = try Data(contentsOf: Library.filesCopy(project))
++        let parsed = try PackageFiles.parse(manifest)
++        guard let descriptor = parsed.webApp else { return nil }
++        guard descriptor.version == 1, let entry = parsed.html,
++              let expected = project.installed, sha256Hex(manifest) == expected,
++              let module = parsed.modules[parsed.entry] as? [String: Any],
++              let sha = module["sha256"] as? String, parsed.files[parsed.entry]?.sha256 == sha,
++              parsed.files[entry] != nil, entry.hasSuffix(".html") else {
++            throw Failure("The installed web package is invalid or needs a newer ThreeRT.")
++        }
++        var assets = [String: Data](), total: Int64 = 0
++        let hex = CharacterSet(charactersIn: "0123456789abcdef")
++        for (path, item) in parsed.files {
++            let pieces = path.split(separator: "/", omittingEmptySubsequences: false)
++            guard !pieces.contains(where: { $0 == "." || $0 == ".." || $0.isEmpty }),
++                  path.rangeOfCharacter(from: CharacterSet(charactersIn: "\\%?#:")) == nil,
++                  item.bytes >= 0, item.bytes <= 96 * 1024 * 1024 - total,
++                  item.sha256.utf8.count == 64, item.sha256.unicodeScalars.allSatisfy(hex.contains),
++                  let blob = Blobs.read(item.sha256), Int64(blob.count) == item.bytes, sha256Hex(blob) == item.sha256 else {
++                throw Failure("Unverified, missing or oversized package asset \(path). Reinstall this project.")
++            }
++            total += item.bytes
++            assets[path] = blob
++        }
++        return try WebPackage(project: project.id, title: project.name, entry: entry,
++                              capabilities: Set(descriptor.capabilities), assets: assets, remix: remix)
++    }
++    #endif
++
+     /// What the page needs to open an installed project.
+     func launch(_ p: Project) throws -> Launch {
+         guard let filesURL = p.filesURL, let data = try? Data(contentsOf: Library.filesCopy(p)) else { throw Failure("\(p.name) is not installed") }
+diff --git a/macos/ThreeRT/LocalHarness.swift b/macos/ThreeRT/LocalHarness.swift
+new file mode 100644
+index 00000000..60133655
+--- /dev/null
++++ b/macos/ThreeRT/LocalHarness.swift
+@@ -0,0 +1,134 @@
++// A package supplies a prompt, never a command line, environment, working directory or output path.
++// Only WebPlayer's native confirmation sheet may initiate a model call.
++#if os(macOS)
++import Foundation
++import Darwin
++
++enum HarnessProvider: String, CaseIterable {
++    case codex, claude
++    var title: String { self == .codex ? "Codex" : "Claude Code" }
++
++    var executable: URL? {
++        let home = FileManager.default.homeDirectoryForCurrentUser
++        for bin in [home.appendingPathComponent(".local/bin"), URL(fileURLWithPath: "/opt/homebrew/bin"),
++                    URL(fileURLWithPath: "/usr/local/bin"), home.appendingPathComponent(".npm-global/bin")] {
++            let url = bin.appendingPathComponent(rawValue)
++            if FileManager.default.isExecutableFile(atPath: url.path) { return url }
++        }
++        return nil
++    }
++
++    func arguments(answer: URL) -> [String] {
++        switch self {
++        case .codex:
++            return ["exec", "--ignore-user-config", "--skip-git-repo-check", "--ephemeral",
++                    "--sandbox", "read-only", "--disable", "shell_tool", "--disable", "apps",
++                    "-c", "web_search=\"disabled\"", "-c", "project_doc_max_bytes=0",
++                    "--color", "never", "--output-last-message", answer.path, "-"]
++        case .claude:
++            return ["-p", "--tools", "", "--strict-mcp-config", "--disable-slash-commands",
++                    "--setting-sources", "", "--no-session-persistence", "--output-format", "text"]
++        }
++    }
++}
++
++enum HarnessError: Error, LocalizedError {
++    case invalid, missing, busy, stopped, timeout, overflow, failure, empty
++    var errorDescription: String? {
++        switch self {
++        case .invalid: return "Invalid local harness request. Maximum prompt size is 48 KiB."
++        case .missing: return "Install the selected CLI and sign in first."
++        case .busy: return "Another local request is running."
++        case .stopped: return "Cancelled."
++        case .timeout: return "Local model timed out."
++        case .overflow: return "Model output exceeds 128 KiB."
++        case .failure: return "The CLI failed. Check the installed version, sign-in and usage limits in Terminal."
++        case .empty: return "The CLI returned no text."
++        }
++    }
++}
++
++/// An isolated one-shot process. Test executables are supplied by the test runner, never by the package.
++@MainActor
++final class LocalHarness {
++    private var live: Process?
++    private var cancellation: HarnessError?
++    let resolve: (HarnessProvider) -> URL?
++    private let seconds: Double
++    init(timeout: Double = 150, resolve: @escaping (HarnessProvider) -> URL? = { $0.executable }) {
++        self.resolve = resolve
++        self.seconds = timeout
++    }
++    static func valid(_ prompt: String) -> Bool {
++        !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
++            prompt.utf8.count <= 48 * 1024 && !prompt.utf8.contains(0)
++    }
++
++    func stop(reason: HarnessError = .stopped) {
++        guard let job = live, job.isRunning, cancellation == nil else { return }
++        cancellation = reason
++        job.terminate()
++        Task { @MainActor in
++            try? await Task.sleep(nanoseconds: 1_000_000_000)
++            if self.live === job, job.isRunning { kill(job.processIdentifier, SIGKILL) }
++        }
++    }
++
++    func generate(_ provider: HarnessProvider, prompt: String) async throws -> String {
++        guard Self.valid(prompt) else { throw HarnessError.invalid }
++        guard live == nil else { throw HarnessError.busy }
++        guard let binary = resolve(provider) else { throw HarnessError.missing }
++        let fm = FileManager.default
++        let dir = fm.temporaryDirectory.appendingPathComponent("ThreeRT-" + UUID().uuidString, isDirectory: true)
++        try fm.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
++        defer { try? fm.removeItem(at: dir) }
++        let input = dir.appendingPathComponent("input"), output = dir.appendingPathComponent("output")
++        try Data(prompt.utf8).write(to: input)
++        try Data().write(to: output)
++        let reader = try FileHandle(forReadingFrom: input)
++        let writer = try FileHandle(forWritingTo: output)
++        defer { try? reader.close(); try? writer.close() }
++        let job = Process()
++        job.currentDirectoryURL = dir
++        job.executableURL = binary
++        job.arguments = provider.arguments(answer: output)
++        job.standardInput = reader
++        job.standardError = FileHandle.nullDevice
++        job.standardOutput = provider == .codex ? FileHandle.nullDevice : writer
++        let keys: Set<String> = ["HOME", "USER", "TMPDIR", "LANG", "LC_CTYPE", "CODEX_HOME",
++                                 "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "CLAUDE_CONFIG_DIR",
++                                 "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"]
++        var env = ProcessInfo.processInfo.environment.filter { keys.contains($0.key) }
++        if provider == .codex { env.removeValue(forKey: "ANTHROPIC_API_KEY") }
++        else { env.removeValue(forKey: "OPENAI_API_KEY") }
++        env["PATH"] = [binary.deletingLastPathComponent().path, "/opt/homebrew/bin", "/usr/local/bin",
++                       "/usr/bin", "/bin", "/usr/sbin", "/sbin"].joined(separator: ":")
++        env["NO_COLOR"] = "1"
++        job.environment = env
++        let limit = 128 * 1024
++        live = job
++        cancellation = nil
++        defer { live = nil; cancellation = nil }
++        try job.run()
++        let deadline = ProcessInfo.processInfo.systemUptime + seconds
++        while job.isRunning {
++            if Task.isCancelled { stop() }
++            if ProcessInfo.processInfo.systemUptime > deadline { stop(reason: .timeout) }
++            if let len = try? output.resourceValues(forKeys: [.fileSizeKey]).fileSize, len > limit { stop(reason: .overflow) }
++            // Yield to AppKit and allow a cancelled request to reap the child before deleting its scratch files.
++            await withCheckedContinuation { done in
++                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { done.resume() }
++            }
++        }
++        if let cancellation { throw cancellation }
++        guard job.terminationReason == .exit && job.terminationStatus == 0 else { throw HarnessError.failure }
++        let result = try FileHandle(forReadingFrom: output)
++        defer { try? result.close() }
++        let bytes = try result.read(upToCount: limit + 1) ?? Data()
++        guard bytes.count <= limit else { throw HarnessError.overflow }
++        guard let text = String(data: bytes, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
++              !text.isEmpty else { throw HarnessError.empty }
++        return text
++    }
++}
++#endif
+diff --git a/macos/ThreeRT/Resources.swift b/macos/ThreeRT/Resources.swift
+index 8e384d9b..5ab30f2b 100644
+--- a/macos/ThreeRT/Resources.swift
++++ b/macos/ThreeRT/Resources.swift
+@@ -7,11 +7,14 @@ import CryptoKit
+ import Foundation
+
+ enum Paths {
++    // A side-by-side developer build must not change the installed client's projects or caches.
++    static let preview = Bundle.main.object(forInfoDictionaryKey: "ThreeRTPreview") as? Bool == true
++    private static let dataName = preview ? "ThreeRT Remix" : "ThreeRT"
+     /// THREERT_DATA=<folder>: a test run's own library, downloads and caches (Hooks.swift).
+     private static let data = ProcessInfo.processInfo.environment["THREERT_DATA"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+     static let support: URL = {
+         let base = data?.appendingPathComponent("support", isDirectory: true)
+-            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("ThreeRT", isDirectory: true)
++            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(dataName, isDirectory: true)
+         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+         return base
+     }()
+@@ -22,7 +25,7 @@ enum Paths {
+     }()
+     static let caches: URL = {
+         let dir = data?.appendingPathComponent("caches", isDirectory: true)
+-            ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("ThreeRT", isDirectory: true)
++            ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(dataName, isDirectory: true)
+         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+         return dir
+     }()
+diff --git a/macos/ThreeRT/Updates.swift b/macos/ThreeRT/Updates.swift
+index 4854ec97..4d30a24d 100644
+--- a/macos/ThreeRT/Updates.swift
++++ b/macos/ThreeRT/Updates.swift
+@@ -18,7 +18,7 @@ final class Updates: NSObject, ObservableObject, SPUUpdaterDelegate {
+     @Published var automaticChecks = false { didSet { if updater?.automaticallyChecksForUpdates != automaticChecks { updater?.automaticallyChecksForUpdates = automaticChecks } } }
+     @Published var automaticDownloads = false { didSet { if updater?.automaticallyDownloadsUpdates != automaticDownloads { updater?.automaticallyDownloadsUpdates = automaticDownloads } } }
+     /// Off in a build that cannot update (THREERT_NO_UPDATES).
+-    let enabled = ProcessInfo.processInfo.environment["THREERT_NO_UPDATES"] == nil
++    let enabled = !Paths.preview && ProcessInfo.processInfo.environment["THREERT_NO_UPDATES"] == nil
+
+     private var controller: SPUStandardUpdaterController?
+     private var updater: SPUUpdater? { controller?.updater }
+diff --git a/macos/ThreeRT/WebPackage.swift b/macos/ThreeRT/WebPackage.swift
+new file mode 100644
+index 00000000..8e109f30
+--- /dev/null
++++ b/macos/ThreeRT/WebPackage.swift
+@@ -0,0 +1,89 @@
++// Optional, installed-only web packages. Every document and asset comes from the pinned manifest.
++// Separate storage per GitHub repository keeps pages and worlds private to their publisher.
++#if os(macOS)
++import Foundation
++import CryptoKit
++import WebKit
++import UniformTypeIdentifiers
++
++struct WebPackage {
++    struct Descriptor: Decodable {
++        let version: Int
++        let capabilities: [String]
++    }
++    static let scheme = "threert-package"
++    let id = UUID()
++    let project: String
++    let title: String
++    let host: String
++    let dataStoreID: UUID
++    let url: URL
++    let assets: [String: Data]
++    let capabilities: Set<String>
++    let entry: String
++
++    init(project: String, title: String, entry: String, capabilities: Set<String>, assets: [String: Data], remix: String?) throws {
++        self.project = project
++        self.title = title
++        self.entry = entry
++        self.capabilities = capabilities
++        self.assets = assets
++        let isolated = ProcessInfo.processInfo.environment["THREERT_DATA"] ?? ""
++        let scope = SHA256.hash(data: Data((project.lowercased() + "\n" + isolated).utf8)).map { String(format: "%02x", $0) }.joined()
++        self.host = "p" + String(scope.prefix(40))
++        var components = URLComponents()
++        components.scheme = Self.scheme
++        components.host = self.host
++        components.path = "/" + entry
++        if let remix, remix.utf8.count <= 7000, Data(base64Encoded: remix) != nil {
++            components.queryItems = [URLQueryItem(name: "remix", value: remix)]
++            components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
++        }
++        let s = String(scope.prefix(32))
++        let store = [8, 4, 4, 4, 12].reduce(into: [String]()) { parts, n in
++            parts.append(String(s.dropFirst(parts.joined().count).prefix(n)))
++        }.joined(separator: "-")
++        guard let url = components.url, let uuid = UUID(uuidString: store) else { throw URLError(.badURL) }
++        self.url = url
++        self.dataStoreID = uuid
++    }
++
++    func path(for url: URL?) -> String? {
++        guard let url, url.scheme == Self.scheme, url.host == host, url.user == nil,
++              url.password == nil, url.port == nil else { return nil }
++        let key = String(url.path(percentEncoded: false).dropFirst())
++        return assets[key] == nil ? nil : key
++    }
++}
++
++/// No fallback to file:// or the network, including for the Mac client’s own HTML shell.
++final class PackageScheme: NSObject, WKURLSchemeHandler {
++    let package: WebPackage
++    init(_ package: WebPackage) { self.package = package }
++    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
++        guard let url = task.request.url, let key = package.path(for: url),
++              let bytes = package.assets[key] else { task.didFailWithError(URLError(.fileDoesNotExist)); return }
++        let type: String
++        switch url.pathExtension {
++        case "js", "mjs": type = "text/javascript; charset=utf-8"
++        case "html": type = "text/html; charset=utf-8"
++        case "wasm": type = "application/wasm"
++        case "css": type = "text/css; charset=utf-8"
++        default: type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
++        }
++        let own = WebPackage.scheme + ":"
++        let csp = "default-src 'none'; script-src \(own) 'unsafe-inline' 'wasm-unsafe-eval'; style-src \(own) 'unsafe-inline'; " +
++            "img-src \(own) data: blob:; media-src \(own) blob:; font-src \(own) data:; connect-src \(own); frame-src \(own); " +
++            "worker-src \(own) blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
++        guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
++            headerFields: ["Content-Type": type, "Content-Length": "\(bytes.count)", "Content-Security-Policy": csp,
++                           "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"]) else {
++            task.didFailWithError(URLError(.badServerResponse)); return
++        }
++        task.didReceive(response)
++        task.didReceive(bytes)
++        task.didFinish()
++    }
++    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
++}
++#endif
+diff --git a/macos/ThreeRT/WebPlayer.swift b/macos/ThreeRT/WebPlayer.swift
+new file mode 100644
+index 00000000..ea230ffa
+--- /dev/null
++++ b/macos/ThreeRT/WebPlayer.swift
+@@ -0,0 +1,224 @@
++#if os(macOS)
++import AppKit
++import SwiftUI
++import WebKit
++
++/// Version 1 of the optional package bridge, window.webkit.messageHandlers.threeRTHarness.
++/// Only the verified main document can request capabilities declared by its own files.json.
++struct WebPlayer: NSViewRepresentable {
++    let package: WebPackage
++    let ready: () -> Void
++    let report: (String) -> Void
++    let firstFrame: () -> Void
++    func makeCoordinator() -> Coordinator {
++        Coordinator(package, ready: ready, report: report, firstFrame: firstFrame)
++    }
++
++    func makeNSView(context: Context) -> WKWebView {
++        let web = context.coordinator.makeWebView()
++        web.setContentHuggingPriority(.defaultLow, for: .vertical)
++        web.setContentHuggingPriority(.defaultLow, for: .horizontal)
++        web.load(URLRequest(url: package.url))
++        return web
++    }
++    func sizeThatFits(_ proposal: ProposedViewSize, nsView: WKWebView, context: Context) -> CGSize? {
++        proposal.replacingUnspecifiedDimensions(by: CGSize(width: 860, height: 507))
++    }
++    func updateNSView(_ view: WKWebView, context: Context) {}
++    static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) { coordinator.close() }
++
++    @MainActor final class Coordinator: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
++        static let handlerName = "threeRTHarness"
++        private let package: WebPackage
++        private let runner: LocalHarness
++        private let ready: () -> Void
++        private let report: (String) -> Void
++        private var firstFrame: (() -> Void)?
++        private weak var active: WKWebView?
++        private var sheet: NSWindow?
++        private var busy = false
++        private var closed = false
++        private var lastSheet: TimeInterval = -5
++        init(_ package: WebPackage, runner: LocalHarness? = nil,
++             ready: @escaping () -> Void, report: @escaping (String) -> Void,
++             firstFrame: (() -> Void)? = nil) {
++            self.package = package
++            self.runner = runner ?? LocalHarness()
++            self.ready = ready
++            self.report = report
++            self.firstFrame = firstFrame
++        }
++
++        func makeWebView() -> WKWebView {
++            let config = WKWebViewConfiguration()
++            config.websiteDataStore = WKWebsiteDataStore(forIdentifier: package.dataStoreID)
++            config.setURLSchemeHandler(PackageScheme(package), forURLScheme: WebPackage.scheme)
++            config.preferences.javaScriptCanOpenWindowsAutomatically = false
++            if !package.capabilities.isDisjoint(with: ["localHarness", "saveBundle", "exportGit"]) {
++                config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: Self.handlerName)
++            }
++            let view = WKWebView(frame: .zero, configuration: config)
++            view.navigationDelegate = self
++            active = view
++            return view
++        }
++
++        func close() {
++            closed = true
++            runner.stop()
++            if let sheet { sheet.sheetParent?.endSheet(sheet, returnCode: .cancel) }
++            active?.configuration.userContentController.removeScriptMessageHandler(forName: Self.handlerName, contentWorld: .page)
++            active?.stopLoading()
++            active?.navigationDelegate = nil
++            active = nil
++        }
++
++        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
++                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
++            guard webView === active, !closed, let frame = action.targetFrame,
++                  let path = package.path(for: action.request.url),
++                  !frame.isMainFrame || path == package.entry else { decisionHandler(.cancel); return }
++            decisionHandler(.allow)
++        }
++        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
++            ready()
++        }
++        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
++            if (error as NSError).code != NSURLErrorCancelled { report(error.localizedDescription) }
++        }
++        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
++            runner.stop()
++            report("The game closed unexpectedly. Use Game → Restart to reload it.")
++        }
++
++        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
++                                   replyHandler reply: @escaping (Any?, String?) -> Void) {
++            guard !closed, let web = active, web === message.webView, let window = web.window,
++                  message.frameInfo.isMainFrame, message.name == Self.handlerName,
++                  package.path(for: web.url) == package.entry,
++                  package.path(for: message.frameInfo.request.url) == package.entry,
++                  let request = message.body as? [String: Any], request["version"] as? Int == 1,
++                  let action = request["action"] as? String else { reply(nil, "Invalid package request"); return }
++            let canGenerate = package.capabilities.contains("localHarness")
++            switch action {
++            case "firstFrame":
++                firstFrame?()
++                firstFrame = nil
++                reply(["ok": true], nil)
++            case "info":
++                reply(["version": 1, "capabilities": Array(package.capabilities), "providers": canGenerate ? HarnessProvider.allCases.map { ["id": $0.rawValue, "name": $0.title, "available": runner.resolve($0) != nil] as [String: Any] } : []], nil)
++            case "cancel" where canGenerate:
++                runner.stop()
++                if let sheet { sheet.sheetParent?.endSheet(sheet, returnCode: .cancel) }
++                reply(["cancelled": true], nil)
++            case "generate" where canGenerate:
++                guard let name = request["provider"] as? String, let provider = HarnessProvider(rawValue: name),
++                      let prompt = request["prompt"] as? String, LocalHarness.valid(prompt) else {
++                    reply(nil, HarnessError.invalid.localizedDescription); return
++                }
++                guard let binary = runner.resolve(provider) else { reply(nil, HarnessError.missing.localizedDescription); return }
++                guard acceptSheet(window) else { reply(nil, HarnessError.busy.localizedDescription); return }
++                let alert = consent(provider: provider, binary: binary, prompt: prompt)
++                sheet = alert.window
++                alert.beginSheetModal(for: window) { [weak self] response in
++                    guard let self else { reply(nil, "Game closed"); return }
++                    self.sheet = nil
++                    guard response == .alertSecondButtonReturn, !self.closed, self.active?.window === window else {
++                        self.busy = false; reply(nil, HarnessError.stopped.localizedDescription); return
++                    }
++                    Task { @MainActor in
++                        defer { self.busy = false }
++                        do {
++                            guard !self.closed else { throw HarnessError.stopped }
++                            let result = try await self.runner.generate(provider, prompt: prompt)
++                            guard !self.closed else { throw HarnessError.stopped }
++                            reply(["text": result], nil)
++                        } catch { reply(nil, error.localizedDescription) }
++                    }
++                }
++            case "exportGit" where package.capabilities.contains("exportGit"):
++                guard let encoded = request["bundle"] as? String,
++                      let data = try? WorldArchive.decoded(encoded) else {
++                    reply(nil, ArchiveError.invalid.localizedDescription); return
++                }
++                guard acceptSheet(window) else { reply(nil, HarnessError.busy.localizedDescription); return }
++                let choose = NSOpenPanel()
++                choose.canChooseDirectories = true
++                choose.canChooseFiles = false
++                choose.allowsMultipleSelection = false
++                choose.prompt = "新建 Git 库"
++                choose.message = "\(package.project) 将用系统 Git 在所选位置创建新的裸仓库，包含所有本地分支。不会检出文件。"
++                sheet = choose
++                choose.beginSheetModal(for: window) { [weak self] result in
++                    self?.sheet = nil
++                    guard let self, !self.closed, result == .OK, let parent = choose.url else {
++                        self?.busy = false; reply(["cancelled": true], nil); return
++                    }
++                    Task { @MainActor in
++                        defer { self.busy = false }
++                        do {
++                            let repo = try await Task.detached { try WorldArchive.export(data, to: parent) }.value
++                            NSWorkspace.shared.activateFileViewerSelecting([repo])
++                            reply(["saved": true], nil)
++                        } catch {
++                            reply(nil, (error as? ArchiveError)?.localizedDescription ?? "Could not create Git repository")
++                        }
++                    }
++                }
++            case "saveBundle" where package.capabilities.contains("saveBundle"):
++                guard let string = request["bundle"] as? String, let data = try? WorldArchive.decoded(string) else {
++                    reply(nil, "Expected a Git v2 bundle of at most 24 MiB"); return
++                }
++                guard acceptSheet(window) else { reply(nil, HarnessError.busy.localizedDescription); return }
++                let save = NSSavePanel()
++                save.nameFieldStringValue = String(package.project.split(separator: "/").last ?? "worlds") + ".bundle"
++                save.title = "Export Git bundle"
++                save.message = package.project
++                save.canCreateDirectories = true
++                sheet = save
++                save.beginSheetModal(for: window) { [weak self] response in
++                    self?.busy = false
++                    self?.sheet = nil
++                    guard response == .OK, let dest = save.url, self?.closed == false else {
++                        reply(["cancelled": true], nil); return
++                    }
++                    guard dest.pathExtension == "bundle" else { reply(nil, "Use the .bundle extension"); return }
++                    do { try data.write(to: dest, options: .atomic); reply(["saved": true], nil) }
++                    catch { reply(nil, "Could not save Git bundle") }
++                }
++            default: reply(nil, "Unsupported capability")
++            }
++        }
++
++        private func acceptSheet(_ window: NSWindow) -> Bool {
++            let now = ProcessInfo.processInfo.systemUptime
++            guard !busy, now - lastSheet > 1.5, window.isKeyWindow, window.attachedSheet == nil else { return false }
++            lastSheet = now
++            busy = true
++            return true
++        }
++
++        private func consent(provider: HarnessProvider, binary: URL, prompt: String) -> NSAlert {
++            let alert = NSAlert()
++            alert.messageText = "允许此项目调用 \(provider.title) 一次？"
++            alert.informativeText = "\(package.project)\n\(binary.path)\n\n下方完整请求会发给模型服务，使用你的登录账户并可能产生费用。回答将交给此项目。请先检查内容。"
++            alert.addButton(withTitle: "取消")
++            alert.addButton(withTitle: "允许这一次")
++            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 526, height: 282))
++            scroll.hasVerticalScroller = true
++            scroll.borderType = .bezelBorder
++            let text = NSTextView(frame: scroll.contentView.bounds)
++            text.autoresizingMask = [.width]
++            text.isEditable = false
++            text.isSelectable = true
++            text.isVerticallyResizable = true
++            text.textContainer?.widthTracksTextView = true
++            text.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
++            text.string = prompt
++            scroll.documentView = text
++            alert.accessoryView = scroll
++            return alert
++        }
++    }
++}
++#endif
+diff --git a/macos/ThreeRT/WorldArchive.swift b/macos/ThreeRT/WorldArchive.swift
+new file mode 100644
+index 00000000..56e16e0f
+--- /dev/null
++++ b/macos/ThreeRT/WorldArchive.swift
+@@ -0,0 +1,64 @@
++#if os(macOS)
++import Foundation
++
++enum ArchiveError: Error, LocalizedError {
++    case invalid, refused, timedOut
++    var errorDescription: String? {
++        switch self {
++        case .invalid: return "Not a complete Git bundle."
++        case .refused: return "Git could not verify this archive. Check that Xcode Command Line Tools are installed."
++        case .timedOut: return "Git did not finish in time."
++        }
++    }
++}
++
++/// Materialize a new standalone, bare Git repository. The package cannot choose the parent folder.
++/// Nothing is checked out. An imported repository never runs a hook or inherits a user's Git configuration.
++enum WorldArchive {
++    static func decoded(_ encoded: String) throws -> Data {
++        guard encoded.utf8.count <= 32 * 1024 * 1024, let bytes = Data(base64Encoded: encoded),
++              bytes.starts(with: Data("# v2 git bundle\n".utf8)) else { throw ArchiveError.invalid }
++        return bytes
++    }
++
++    static func export(_ data: Data, to parent: URL) throws -> URL {
++        let fm = FileManager.default
++        let stamp = UUID().uuidString
++        let temp = parent.appendingPathComponent(".ThreeRT-" + stamp, isDirectory: true)
++        try fm.createDirectory(at: temp, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
++        defer { try? fm.removeItem(at: temp) }
++        let bundle = temp.appendingPathComponent("worlds.bundle")
++        try data.write(to: bundle, options: .withoutOverwriting)
++        let dest = parent.appendingPathComponent("ThreeRT-" + stamp.prefix(8) + ".git", isDirectory: true)
++        let repo = temp.appendingPathComponent("worlds.git", isDirectory: true)
++        func git(_ args: String...) throws {
++            let job = Process()
++            job.currentDirectoryURL = temp
++            job.executableURL = URL(fileURLWithPath: "/usr/bin/git")
++            job.arguments = ["-c", "core.hooksPath=/dev/null", "-c", "transfer.fsckObjects=true",
++                             "-c", "fetch.fsckObjects=true"] + args
++            job.environment = ["HOME":temp.path, "PATH":"/usr/bin:/bin", "GIT_TERMINAL_PROMPT":"0",
++                               "GIT_CONFIG_NOSYSTEM":"1", "GIT_CONFIG_GLOBAL":"/dev/null", "GIT_ALLOW_PROTOCOL":"file"]
++            job.standardInput = FileHandle.nullDevice
++            job.standardOutput = FileHandle.nullDevice
++            job.standardError = FileHandle.nullDevice
++            try job.run()
++            let end = ProcessInfo.processInfo.systemUptime + 25
++            while job.isRunning {
++                if ProcessInfo.processInfo.systemUptime >= end {
++                    job.terminate()
++                    job.waitUntilExit()
++                    throw ArchiveError.timedOut
++                }
++                Thread.sleep(forTimeInterval: 0.06)
++            }
++            guard job.terminationReason == .exit && job.terminationStatus == 0 else { throw ArchiveError.refused }
++        }
++        try git("clone", "--quiet", "--no-local", "--bare", "--template=", "--", bundle.path, repo.path)
++        try git("-C", repo.path, "fsck", "--strict", "--full")
++        try git("-C", repo.path, "config", "--local", "--remove-section", "remote.origin")
++        try fm.moveItem(at: repo, to: dest)
++        return dest
++    }
++}
++#endif
+diff --git a/macos/tests/archive.swift b/macos/tests/archive.swift
+new file mode 100644
+index 00000000..479e952a
+--- /dev/null
++++ b/macos/tests/archive.swift
+@@ -0,0 +1,22 @@
++import Foundation
++
++@main struct ArchiveTest {
++    static func main() throws {
++        let fm = FileManager.default
++        let temp = fm.temporaryDirectory.appendingPathComponent("archive-" + UUID().uuidString)
++        try fm.createDirectory(at: temp, withIntermediateDirectories: false)
++        defer { try? fm.removeItem(at: temp) }
++        let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
++        let valid = try WorldArchive.decoded(data.base64EncodedString())
++        let repo = try WorldArchive.export(valid, to: temp)
++        precondition(fm.fileExists(atPath: repo.appendingPathComponent("HEAD").path))
++        let config = try String(contentsOf: repo.appendingPathComponent("config"), encoding: .utf8)
++        precondition(!config.contains("origin") && config.contains("bare = true"))
++        let before = try fm.contentsOfDirectory(atPath: temp.path)
++        do { _ = try WorldArchive.export(Data("invalid".utf8), to: temp); fatalError() }
++        catch ArchiveError.refused {}
++        let after = try fm.contentsOfDirectory(atPath: temp.path)
++        precondition(before == after && before.count == 1)
++        print("Passed standalone bare Git export and invalid data isolation")
++    }
++}
+diff --git a/macos/tests/harness.swift b/macos/tests/harness.swift
+new file mode 100644
+index 00000000..d2d90727
+--- /dev/null
++++ b/macos/tests/harness.swift
+@@ -0,0 +1,54 @@
++// swiftc -parse-as-library macos/ThreeRT/LocalHarness.swift macos/tests/harness.swift -o /tmp/test-harness
++import Foundation
++
++@main
++struct HarnessTests {
++    @MainActor static func main() async throws {
++        let fm = FileManager.default
++        let temp = fm.temporaryDirectory.appendingPathComponent("harness-test-" + UUID().uuidString)
++        try fm.createDirectory(at: temp, withIntermediateDirectories: false)
++        defer { try? fm.removeItem(at: temp) }
++        func fake(_ name: String, script: String) throws -> URL {
++            let url = temp.appendingPathComponent(name)
++            try Data(("#!/bin/sh\nset -eu\n"+script).utf8).write(to: url)
++            try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
++            return url
++        }
++        let codex = try fake("codex", script: """
++            [ "$1" = "exec" ]
++            case "$*" in *"--sandbox read-only --disable shell_tool --disable apps"*) ;; *) exit 9;; esac
++            while [ "$1" != "--output-last-message" ]; do shift; done
++            [ "$3" = "-" ]
++            cat > "$2"
++            echo "diagnostic"
++            """)
++        let claude = try fake("claude", script: """
++            [ "$1" = "-p" ] && [ "$2" = "--tools" ] && [ -z "$3" ] || exit 9
++            [ "$4" = "--strict-mcp-config" ]
++            cat
++            """)
++        let echo = LocalHarness { $0 == .codex ? codex : claude }
++        let prompt = "行至西天\n\"$(echo never)\" && false; --model=x"
++        for provider in HarnessProvider.allCases {
++            let answer = try await echo.generate(provider, prompt: prompt)
++            precondition(answer == prompt)
++        }
++        do { _ = try await echo.generate(.codex, prompt: String(repeating: "A", count: 49153)); fatalError() }
++        catch HarnessError.invalid {}
++        let large = try fake("large", script: "head -c 131073 /dev/zero")
++        do { _ = try await LocalHarness { _ in large }.generate(.claude, prompt: prompt); fatalError() }
++        catch HarnessError.overflow {}
++        let sleeper = try fake("sleeper", script: "exec /bin/sleep 10")
++        let slow = LocalHarness(timeout: 0.3) { _ in sleeper }
++        do { _ = try await slow.generate(.codex, prompt: prompt); fatalError() }
++        catch HarnessError.timeout {}
++        let task = Task { try await slow.generate(.codex, prompt: prompt) }
++        try await Task.sleep(nanoseconds: 90_000_000)
++        do { _ = try await slow.generate(.codex, prompt: prompt); fatalError() }
++        catch HarnessError.busy {}
++        slow.stop()
++        do { _ = try await task.value; fatalError() }
++        catch HarnessError.stopped {}
++        print("Passed local harness tests (fixtures only)")
++    }
++}
+diff --git a/macos/tests/stage-web.mjs b/macos/tests/stage-web.mjs
+new file mode 100644
+index 00000000..d8fb58ec
+--- /dev/null
++++ b/macos/tests/stage-web.mjs
+@@ -0,0 +1,32 @@
++// Stage the same pinned blobs Library.install would create, in an isolated THREERT_DATA folder.
++// Usage: node macos/tests/stage-web.mjs /path/to/game/dist github.com/owner/repo
++import {readFileSync,writeFileSync,mkdirSync,mkdtempSync} from "node:fs";
++import {resolve,join} from "node:path";
++import {tmpdir} from "node:os";
++import {createHash} from "node:crypto";
++
++const [dist, target] = process.argv.slice(2);
++if (!dist || !/^github\.com\/[\w.-]+\/[\w.-]+$/.test(target)) throw Error("Need a package directory and github.com/owner/repo");
++const repo=target.slice(11);
++const digest=b=>createHash("sha256").update(b).digest("hex");
++const path=mkdtempSync(join(tmpdir(),"threert-web-"));
++const support=join(path,"support");
++const raw=readFileSync(join(dist,"files.json")), manifest=JSON.parse(raw);
++if(manifest.webApp?.version!==1)throw Error("Not a version 1 web app");
++mkdirSync(join(support,"Blobs"),{recursive:true});
++mkdirSync(join(support,"packages"));
++let bytes=0;
++for(const [name,item] of Object.entries(manifest.files)){
++  const file=resolve(dist,name);
++  if(!file.startsWith(resolve(dist)+"/"))throw Error("Invalid package path");
++  const b=readFileSync(file);
++  if(item.sha256!==digest(b)||item.bytes!==b.length) throw Error("Content mismatch "+name);
++  bytes+=b.length;
++  writeFileSync(join(support,"Blobs",item.sha256),b);
++}
++writeFileSync(join(support,"packages",repo.replaceAll("/","__")+".files.json"),raw);
++writeFileSync(join(support,"projects.json"),JSON.stringify([{
++  repo,name:manifest.name,summary:"Local stage",renderer:manifest.renderer,version:manifest.version,
++  input:manifest.input,featured:false,bytes,installed:digest(raw)
++}]));
++console.log(path);

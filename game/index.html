@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#162622">
+  <title>万象西行 · 西游记</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" id="symbols">
+  <defs>
+    <symbol id="i-way" viewBox="0 0 24 24"><path d="M4 19c0-5 12-4 12-8S6 11 6 7s8-3 11-3"/><path d="M14 1l4 3-4 3"/><circle cx="4" cy="19" r="2.2"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M2 6l6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/></symbol>
+    <symbol id="i-near" viewBox="0 0 24 24"><path d="M2 8V3h5m10 0h5v5m0 8v5h-5M7 21H2v-5"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-atlas" viewBox="0 0 24 24"><path d="M2 4q6-2 10 2 4-4 10-2v15q-5-2-10 2-5-4-10-2zM12 6v15"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M7 6l-5 6 5 6M17 6l5 6-5 6M14 3l-4 18"/></symbol>
+    <symbol id="i-fork" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.6"/><circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="6" r="2.6"/><path d="M6 8v8m0 0c1-7 12 0 12-7"/></symbol>
+    <symbol id="i-challenge" viewBox="0 0 24 24"><path d="M3 2l4 2 13 15m-1 2 2-2m-7-2 3-3M3 2l1 5 6 6M21 2l-4 2-3 4m7-6-1 5-3 3M4 20l5-5m-6 4 2 2m2-7 3 3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5L9 12l10 7zM5 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l14 8-14 8z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 3 8"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></symbol>
+    <symbol id="i-remix" viewBox="0 0 24 24"><path d="M2 18l2-5L16 1l5 5L9 18l-6 2zM13 4l5 5M2 22h20M4 13l5 5"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-13h-8z"/></symbol>
+    <symbol id="i-agent" viewBox="0 0 24 24"><path d="M10 2q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M19 2v6m-3-3h6"/></symbol>
+  </defs>
+</svg>
+<main id="player" aria-label="自动推演">
+  <canvas id="view" aria-label="可旋转的三维山河，拖动旋转，滚轮缩放"></canvas>
+  <div id="veils"></div>
+  <div id="pins"></div>
+  <header>
+    <button class="brand" id="about" title="玩法说明">
+      <span class="seal">西</span><span id="brand">万象西行</span>
+    </button>
+    <nav id="cameras" class="glass" aria-label="镜头">
+      <button data-mode="track" aria-pressed="true"><svg><use href="#i-way"/></svg>跟随</button>
+      <button data-mode="near" aria-pressed="false"><svg><use href="#i-near"/></svg>近景</button>
+      <button data-mode="sky" aria-pressed="false"><svg><use href="#i-map"/></svg>全程</button>
+    </nav>
+    <nav id="tools" aria-label="工具">
+      <button id="atlas" title="打开结构化图谱"><svg><use href="#i-atlas"/></svg><span>图谱</span></button>
+      <button id="source" title="查看源码"><svg><use href="#i-code"/></svg><span>源码</span></button>
+      <button id="worlds" title="平行世界"><svg><use href="#i-fork"/></svg><span>世界</span><b id="count">1</b></button>
+      <button id="help" class="circle" title="怎么玩" aria-label="怎么玩">?</button>
+    </nav>
+  </header>
+  <div id="status">
+    <button id="ledger" class="glass" title="查看旅程状态">
+      <span id="mark">历难</span><strong id="trials">0</strong><span id="quota">/ 81</span>
+      <i></i><span id="result">未取经</span>
+    </button>
+    <button id="danger" class="glass"><svg><use href="#i-challenge"/></svg><span>劫变挑战</span></button>
+  </div>
+  <div id="team" aria-label="角色状态"></div>
+  <div id="toast" role="status" hidden></div>
+  <section id="console" aria-label="推演时间轴">
+    <div class="inset">
+      <div class="chapter">
+        <button id="chapter" title="选择回目"></button>
+        <div class="current"><h1 id="place"></h1><button id="action" title="查看这条事件"></button></div>
+      </div>
+      <div class="primary">
+        <button id="which" title="切换世界"><svg><use href="#i-fork"/></svg><span>原著</span></button>
+        <button id="edit" class="gold"><svg><use href="#i-remix"/></svg>改写此处</button>
+      </div>
+    </div>
+    <div id="timeline">
+      <div class="track"><div id="elapsed"></div><div id="ticks"></div></div>
+      <input id="seek" type="range" min="0" max="1330" value="0" step="1" aria-label="跳至事件">
+      <output id="tooltip" hidden></output>
+    </div>
+    <footer>
+      <div id="control">
+        <button id="prev" title="上一事件 ←" aria-label="上一事件"><svg><use href="#i-prev"/></svg></button>
+        <button id="toggle" class="circle" title="播放或暂停 · 空格" aria-label="播放或暂停"><svg><use href="#i-play"/></svg></button>
+        <button id="next" title="下一事件 →" aria-label="下一事件"><svg><use href="#i-next"/></svg></button>
+        <button id="catalog"><svg><use href="#i-book"/></svg>回目</button>
+        <span id="step"></span>
+      </div>
+      <div id="speeds" aria-label="播放速度">
+        <button data-speed="1">1×</button><button data-speed="4">4×</button><button data-speed="16">16×</button><button data-speed="32">32×</button><button data-speed="128">128×</button>
+      </div>
+      <div id="fast">
+        <span id="eta"></span>
+        <button id="rush"><svg><use href="#i-bolt"/></svg><span>一分钟速通</span></button>
+      </div>
+    </footer>
+  </section>
+</main>
+<dialog id="drawer" aria-labelledby="headline">
+  <div class="heading"><h2 id="headline"></h2><button class="circle" id="close" title="关闭" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+  <div id="body"></div>
+</dialog>
+<div id="loading" role="status"><div class="seal">西</div><h2>万象西行</h2><span>铺开山河，载入百回因果…</span></div>
+<script src="./game.js" defer></script>
+</body></html>

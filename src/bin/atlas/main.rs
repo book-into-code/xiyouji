@@ -7,6 +7,7 @@
 //!   cargo run --bin atlas -- data         输出页面使用的 JSON
 mod export;
 mod json;
+mod mirror;
 mod page;
 mod serve;
 mod source;

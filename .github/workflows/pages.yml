@@ -20,12 +20,27 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - run: rustup target add wasm32-unknown-unknown
       - run: cargo test --offline
       - name: 西游演算与在线阅读器
         run: |
           mkdir -p _site
           cargo run --offline --release --quiet --bin atlas -- export _site/index.html
           cargo run --offline --release --quiet -- html > _site/reader.html
+      - name: 构建并验证两本书共用的 ThreeRT 游戏包
+        run: |
+          npm --prefix game ci --no-audit --no-fund
+          cargo test --locked --manifest-path game/engine/rust/Cargo.toml
+          cargo test --locked --manifest-path game/rules/Cargo.toml
+          cargo test --locked --manifest-path game/kit/lantern/Cargo.toml
+          npm --prefix game run build
+          npm --prefix game test
+          cp -R game/dist _site/play
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

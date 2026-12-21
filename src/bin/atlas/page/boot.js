@@ -6,6 +6,10 @@
     else tabs.append(h('a', { href: href(t[0]), 'data-view': t[0], title: t[2] }, t[1]));
   }
 
+  if (window.parent === window) {
+    tabs.append(h('a', { href: gameHref(), class: 'game-link', title: '进入三维西行与平行世界' }, '三维西行'));
+  }
+
   const root = document.documentElement;
   const saved = localStorage.getItem('atlas.theme');
   if (saved) root.dataset.theme = saved;

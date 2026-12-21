@@ -322,6 +322,21 @@ function statusLook(st) {
 }
 
 /* ───── 共用组件 ───── */
+function gameHref(i) {
+  const base = location.protocol.startsWith('http') && location.pathname.startsWith('/xiyouji/')
+    ? '/xiyouji/play/' : 'https://pocket-nexus.github.io/xiyouji/play/';
+  if (i == null) return base;
+  const e = E[i], sc = S[e.s];
+  return base + '?pause&event=' + [sc.c, sc.k, e.i].join('.');
+}
+function playEvent(i) {
+  if (window.parent !== window) {
+    return h('button', { class: 'game-link', type: 'button', onclick: () => {
+      window.parent.postMessage({ type: 'atlas.seek', index: i }, '*');
+    } }, '定位到山河');
+  }
+  return h('a', { class: 'game-link', href: gameHref(i) }, '在此处分岔');
+}
 function sceneTag(si) { const sc = S[si]; return `${sc.c}·${sc.k}`; }
 function sceneName(si) { const sc = S[si]; return `第${sc.c}回第${sc.k}幕 · ${sc.place}`; }
 /** 读某一幕原文的地址；带上事件序号时，侧卷会标出这一笔大约写在哪一段。 */

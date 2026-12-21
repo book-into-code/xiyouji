@@ -1,0 +1,21 @@
+{
+  "name": "潮灯 · 六岛航行",
+  "id": "io.github.pocket-nexus.lantern",
+  "version": "1.0.0",
+  "build": 1,
+  "entry": "game/main.js",
+  "html": "index.html",
+  "renderer": "webgl",
+  "resolution": 1080,
+  "description": "在日出前把火种送到归灯塔。一部使用共用规则引擎的原创海岛短篇。",
+  "web": "https://pocket-nexus.github.io/xiyouji/play/lantern/",
+  "package": "https://pocket-nexus.github.io/xiyouji/play/lantern/",
+  "input": {
+    "keyboard": { "needs": ["input.text", "input.pointer"] },
+    "touch": { "needs": ["input.touch"], "controls": "direct" }
+  },
+  "novel": {
+    "title": "潮灯", "seal": "潮", "folder": "game/kit/lantern", "crate": "lantern",
+    "question": "天亮前能把灯点回来吗？", "repo": null
+  }
+}

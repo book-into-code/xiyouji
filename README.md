@@ -12,9 +12,36 @@
 
 下载 HTML 后用浏览器打开，点「试演 → 人物身份 → 删去这步」，看悟空若从未离队，哪一回会出错。想知道书里的事件怎样约束后文，可以直接读 [DSL 设计](#dsl-设计)。
 
+**[进入三维西行](https://pocket-nexus.github.io/xiyouji/play/)**　[一分钟看完取经路](https://pocket-nexus.github.io/xiyouji/play/?speed=32) · [劫变挑战](https://pocket-nexus.github.io/xiyouji/play/?challenge=3) · [读悟空离队的源码](https://pocket-nexus.github.io/xiyouji/play/?pause&event=27.5.3&panel=source) · [试玩第二本《潮灯》](https://pocket-nexus.github.io/xiyouji/play/lantern/)
+
+[![万象西行，队伍走到火焰山以东](docs/west.webp)](https://pocket-nexus.github.io/xiyouji/play/?chapter=59&pause)
+
+## 万象西行
+
+你在云上看他们自己走。把镜头拉远，可以看见八十一难落在怎样一条路上。跟到近处，能看见谁还在队中、扇子有没有熄掉山火。用 32 倍速，约一分钟走完百回的 1,331 条事件。也可以挑战一局，六次劫变，只有三张护符和一次预知后果的机会。
+
+**试着让悟空留下。** 打开[第二十七回第五幕](https://pocket-nexus.github.io/xiyouji/play/?pause&event=27.5.3&panel=edit)，点「跳过」。到了第三十一回，悟空要从离队变回同行，可他从未离开。把这个世界保存为 Git 分支，在「看冲突 → 改写此处」再跳过 `31.5.4`，新分支就能用 1,329 步走到经书传入东土。两个世界和原著都还在。
+
+**读规则。** 地图上点「源码」直接读当前那一行。点「转身」能看到 Rust 如何检查旧身份，点行号能回到对应场景。文件名也能点，输入文件名、行号或 `回.幕.事件` 即可定位。
+
+**自己写一本。** 故事与判定写在 Rust，浏览器和 ThreeRT Remix for Mac 共用游戏包。用 `node game/tools/new-book.js ../my-book 我的书` 从六岛航行的样书开始。可直接在网页手改和导出多分支 Git 仓库。需要使用自己登录的 Codex 或 Claude Code 时，再由网页唤起扩展版客户端并逐次确认。
+
+[游戏、Git 与创作指南](game/README.md) · [macOS 扩展与构建](game/macos/README.md) · [另一部书的规则和场景](game/kit/lantern/README.md)
+
+<details>
+<summary>看全程地图、劫变和只读代码窗口</summary>
+
+![西行全程与地标](docs/west-map.webp)
+
+![六次劫变中的第一次，等待决定是否使用护符](docs/west-challenge.webp)
+
+![打开第二十七回，代码窗口直接定位高亮悟空离队的一行](docs/west-source.webp)
+
+</details>
+
 ## 开卷
 
-本地运行源码只需 Rust 1.85 或更高版本和 Cargo。无第三方依赖，克隆后可离线运行。
+小说、命令行、阅读器和图谱只需 Rust 1.85 或更高版本和 Cargo，无第三方依赖，克隆后可离线运行。三维游戏另需 WebAssembly 目标和 Node.js，见[本地构建](game/README.md#本地构建)。
 
 ```sh
 git clone https://github.com/pocket-nexus/xiyouji.git

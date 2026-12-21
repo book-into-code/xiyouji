@@ -2,3 +2,10 @@
 /.work/
 /output/
 .DS_Store
+
+/game/node_modules/
+/game/dist/
+/game/rules/target/
+/.threert/
+/game/engine/rust/target/
+/game/kit/*/target/

@@ -254,7 +254,7 @@ function sceneBlock(id, focusEv, main) {
   log.append(...sc.ev.map(i => {
     const e = E[i];
     return h('li', { 'data-ev': i, title: '点一下，在正文里标出这一笔' }, stamp(KIND_GLYPH[e.k]),
-      h('div', null, say(e), sideEffects(e), h('div', { class: 'foot' }, tianshu(e), omitTag(e.o, i))));
+      h('div', null, say(e), sideEffects(e), h('div', { class: 'foot' }, tianshu(e), omitTag(e.o, i), playEvent(i))));
   }));
   log.addEventListener('click', ev => {
     if (ev.target.closest('a, button, summary')) return;

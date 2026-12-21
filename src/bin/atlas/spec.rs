@@ -421,8 +421,8 @@ pub fn split(event: Event) -> (&'static Kind, Vec<Arg>) {
 }
 
 /// 由实参拼回事件，用来核对文法表与 `Event` 的参数一一对应。
-#[cfg(test)]
-fn build(name: &str, args: &[Arg]) -> Option<Event> {
+#[allow(dead_code)] // 三维世界的 Rust/Wasm 适配器也用这张表来检查改写。
+pub fn build(name: &str, args: &[Arg]) -> Option<Event> {
     use Arg as A;
     use Event::*;
     Some(match (name, args) {
