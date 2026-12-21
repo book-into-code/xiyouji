@@ -102,3 +102,21 @@ fn the_gourd_catches_whoever_answers_even_under_an_alias() {
         assert_eq!(end.inside(item), None);
     }
 }
+
+#[test]
+fn the_fan_must_be_real_borrowed_and_eventually_returned() {
+    let mut s = after(59);
+    assert_eq!(s.mountain(), Mountain::烈火(4));
+    assert!(s.act(翻越火焰山).is_err());
+    assert!(s.act(挥扇(芭蕉扇, 1)).is_err());
+    let mut s = after(60);
+    assert_eq!(s.owner(芭蕉扇), Some("悟空"));
+    s.act(易手(芭蕉扇, "悟空", "牛魔王")).unwrap();
+    assert!(s.act(挥扇(芭蕉扇, 1)).is_err());
+    s.act(易手(芭蕉扇, "牛魔王", "悟空")).unwrap();
+    s.act(挥扇(芭蕉扇, 3)).unwrap();
+    assert!(s.mountain().can_cross());
+    assert!(s.act(挥扇(芭蕉扇, 46)).is_err());
+    s.act(挥扇(芭蕉扇, 49)).unwrap();
+    assert_eq!(s.mountain(), Mountain::断根);
+}

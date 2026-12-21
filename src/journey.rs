@@ -348,6 +348,11 @@ impl Journey {
         self.records.get(number.checked_sub(1)? as usize)
     }
 
+    /// 指定回次的最后一幕。回次从一开始，超出正文范围时返回 None。
+    pub fn after(&self, number: u8) -> Option<&State> {
+        Some(&self.record(number)?.frames.last()?.state)
+    }
+
     pub fn trials(&self) -> impl Iterator<Item = (u8, &'static str, u8, usize, &'static str)> + '_ {
         self.records.iter().flat_map(|r| {
             r.frames.iter().enumerate().flat_map(move |(k, f)| {

@@ -12,3 +12,8 @@ pub use rules::*;
 pub fn run() -> Result<Journey, TraceError> {
     Journey::replay(BOOK)
 }
+
+// 在 cargo test 时编译并执行 README 中的 Rust 示例。
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
