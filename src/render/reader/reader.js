@@ -72,7 +72,103 @@
   for (const b of all("#options [data-skin]")) b.onclick = () => changeStyle(b.dataset.skin);
   $("#typeface").onchange = $("#font").oninput = () => changeStyle(root.dataset.skin);
   comparison.onclick = () => holdPosition(() => setComparison(!prefs.compare));
-  for (const d of [options, shelf]) {
+  // 试演的选项、状态和第一次冲突均由 Rust 算出。这里负责把所选的一组结果摆在时间线上。
+  const lab = $("#lab");
+  const samples = all("[data-step]",lab);
+  const values = all(".flow div",lab);
+  const why = $(".verdict strong", lab), stop = $(".verdict div", lab);
+  const destination = $(".verdict a", lab);
+  function timeline(i, value, caption) {
+    $("strong", values[i]).textContent = value;
+    $("span", values[i]).textContent = caption;
+  }
+  function revise(data, source) {
+    const added = data.expr;
+    const revision = $(".revision", lab);
+    revision.replaceChildren();
+    if (!data.result) revision.textContent = source;
+    else {
+      const del = document.createElement("del");
+      del.textContent = source;
+      revision.append(del);
+      if (added) {
+        const ins = document.createElement("ins");
+        ins.textContent = added;
+        revision.append(ins);
+      }
+    }
+    timeline(0, data.before, data.name);
+    timeline(1, data.after, data.result === "reject" ? "未执行" : data.name);
+    lab.toggleAttribute("data-issue", !!data.result && data.result !== "ok");
+    destination.hidden = !data.where;
+    if (data.where) {
+      destination.href = "#" + data.where;
+      destination.textContent = "读到冲突处";
+    }
+    stop.textContent = data.next || "";
+    why.textContent = data.why || "";
+    const later = data.count === "0" ? "下一条指令" : "又走过 " + data.count + " 条指令";
+    switch (data.result) {
+      case "reject":
+        timeline(2,"当场拒绝","这一条就不成立");
+        break;
+      case "conflict":
+        timeline(2,"后文冲突",data.stop);
+        stop.textContent = later + " · " + data.next;
+        break;
+      case "unfinished":
+        timeline(2,"合卷未过","第一百回末");
+        break;
+      case "ok":
+        timeline(2,"通过","到达第一百回末");
+        why.textContent = "改动以后，没有触发现有规则中的矛盾。";
+        stop.textContent = "后续 " + data.count + " 条指令与合卷检查都已通过。";
+        break;
+      default:
+        timeline(2,"原文","本书的实际路径");
+        why.textContent = "这是书里原有的指令。选择另一种写法，查看改动的影响。";
+    }
+  }
+  function rehearse(step, pick) {
+    const line = step.closest(".instruction");
+    const source = $("code",line).textContent;
+    const options = [step,...all(".alternative",line)];
+    const origin = $(".origin", lab);
+    origin.href = "#" + step.closest(".scene").id;
+    origin.textContent = step.dataset.place;
+    const sample = samples.find(s => s.dataset.step === step.id);
+    for (const s of samples) s.setAttribute("aria-pressed",s === sample);
+    $("h3",lab).textContent = sample?.dataset.question || "删掉这条指令，会发生什么？";
+    const variants = $(".variants",lab);
+    variants.replaceChildren();
+    const select = i => {
+      for (const [j,b] of all("button",variants).entries()) b.setAttribute("aria-pressed",i === j);
+      revise(options[i].dataset, source);
+    };
+    for (const [i,option] of options.entries()) {
+      const b = document.createElement("button");
+      b.textContent = option.dataset.caption || "照原文";
+      b.onclick = () => select(i);
+      variants.append(b);
+    }
+    select(pick ?? Number(sample?.dataset.pick || 1));
+    if (!lab.open) lab.showModal();
+    lab.scrollTop = 0;
+  }
+  for (const s of samples) {
+    const step = document.getElementById(s.dataset.step);
+    if (step) s.onclick = () => rehearse(step);
+    else s.hidden = true;
+  }
+  const first = samples.find(s => !s.hidden) || $(".try");
+  $("#rehearse").hidden = !first;
+  $("#rehearse").onclick = () => first?.click();
+  $(".close", lab).onclick = () => lab.close();
+  $("main").addEventListener("click", e => {
+    const step = e.target.closest(".try");
+    if (step) rehearse(step,1);
+  });
+  for (const d of [options, shelf, lab]) {
     d.addEventListener("click", e => {
       if (e.target !== d) return;
       const box = d.getBoundingClientRect();
@@ -95,6 +191,7 @@
   }
   function read(target, navigate = false) {
     if (shelf.open) shelf.close();
+    if (lab.open) lab.close();
     current?.classList.remove("current");
     activeLink?.removeAttribute("aria-current");
     current = target.closest("article");
@@ -119,7 +216,10 @@
   }, {passive:true});
   window.addEventListener("pagehide", remember);
   window.addEventListener("resize", progress);
-  window.addEventListener("hashchange", () => read(resolve(location.hash.slice(1)) || chapters[0]));
+  window.addEventListener("hashchange", () => {
+    read(resolve(location.hash.slice(1)) || start);
+    if (!location.hash && trial?.matches(".try")) rehearse(trial);
+  });
 
   // 索引从本地正文与实际事件读取，不复制另一套剧情。
   let pages;
@@ -234,11 +334,11 @@
     const target = resolve(action.hash.slice(1));
     if (!target) return;
     e.preventDefault();
-    if (action.dataset.event) setComparison(true);
+    if (action.dataset.event || lab.contains(action)) setComparison(true);
     read(target, true);
   });
   document.addEventListener("keydown", e => {
-    if (shelf.open || options.open || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (shelf.open || options.open || lab.open || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     if (e.key === "/") { e.preventDefault(); show("search"); }
     const direction = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!direction) return;
@@ -248,9 +348,13 @@
   });
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   appearance(prefs.skin, prefs.face, prefs.size);
-  const demo = resolve(new URLSearchParams(location.search).get("trace"));
+  const query = new URLSearchParams(location.search);
+  const demo = resolve(query.get("trace"));
+  const trial = document.getElementById(query.get("lab"));
   setComparison(!!demo || !!prefs.compare);
   root.classList.add("js");
   if (demo && demo.matches(".scene")) $("details",demo).open = true;
-  read(resolve(location.hash.slice(1)) || demo || resolve(prefs.last) || chapters[0]);
+  const start = demo || trial?.closest(".scene") || resolve(prefs.last) || chapters[0];
+  read(resolve(location.hash.slice(1)) || start);
+  if (!location.hash && trial?.matches(".try")) rehearse(trial);
 })();

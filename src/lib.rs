@@ -3,12 +3,14 @@
 mod book;
 mod index;
 mod journey;
+mod rehearsal;
 pub mod render;
 mod rules;
 
 pub use book::{BOOK, Chapter, Scene};
 pub use index::{SceneRef, StoryThread, Transfer};
 pub use journey::{Frame, Journey, Record, State, TraceError};
+pub use rehearsal::{Rehearsal, Verdict};
 pub use rules::*;
 
 pub fn run() -> Result<Journey, TraceError> {

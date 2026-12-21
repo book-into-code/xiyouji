@@ -3,6 +3,7 @@ use super::{escape as esc, ink, numeral};
 use crate::{Event, Frame, Journey, PILGRIMS, Record, SceneRef, Status};
 use std::io::{Result, Write};
 
+mod lab;
 mod register;
 
 /// 写出包含整部书及索引的 HTML 文件。文章地址为 #c27，具体一幕为 #c27-s5。
@@ -126,9 +127,14 @@ fn events(out: &mut impl Write, book: &Journey, at: SceneRef, f: &Frame) -> Resu
         at.scene,
         s.trials().len()
     )?;
-    for &(event, source) in f.scene.events {
+    for (i, &(event, source)) in f.scene.events.iter().enumerate() {
         let (op, args) = source.split_at(source.find('(').unwrap_or(source.len()));
-        write!(out, r#"<div><code><b>{}</b>{}</code>"#, esc(op), esc(args))?;
+        write!(
+            out,
+            r#"<div class="instruction"><code><b>{}</b>{}</code>"#,
+            esc(op),
+            esc(args)
+        )?;
         // 对应两端都从执行过的事件定位，同名因缘可以在结清之后重开。
         let link = match event {
             Event::起因(name) => book
@@ -150,6 +156,7 @@ fn events(out: &mut impl Write, book: &Journey, at: SceneRef, f: &Frame) -> Resu
                 to.chapter, to.scene, to.chapter
             )?;
         }
+        lab::button(out, book, at, i + 1)?;
         writeln!(out, "</div>")?;
     }
     write!(out, r#"<details><summary>幕末人物与未了因缘</summary>"#)?;

@@ -88,6 +88,9 @@ impl State {
     pub fn mountain(&self) -> Mountain {
         self.mountain
     }
+    pub fn has_crossed(&self) -> bool {
+        self.crossed
+    }
     pub fn chants(&self) -> u16 {
         self.chants
     }
@@ -132,8 +135,13 @@ impl State {
         match event {
             转身(who, old, new) => {
                 let current = self.status(who);
-                if current != old || !old.permits(who, new) {
-                    return Err(format!("{who}身在{current}，无法由{old}转为{new}"));
+                if current != old {
+                    return Err(format!(
+                        "{who}此时为「{current}」，这一步却要求先处于「{old}」"
+                    ));
+                }
+                if !old.permits(who, new) {
+                    return Err(format!("{who}不能从「{old}」转为「{new}」"));
                 }
                 self.people.insert(who, new);
             }
@@ -183,8 +191,11 @@ impl State {
                 }
             }
             了结(name, end) => {
-                if end.is_empty() || !self.threads.remove(name) {
-                    return Err(format!("「{name}」没有前因或没有交代"));
+                if end.trim().is_empty() {
+                    return Err(format!("「{name}」还没有写明结果"));
+                }
+                if !self.threads.remove(name) {
+                    return Err(format!("找不到尚未了结的前因「{name}」"));
                 }
             }
             历难(n, name) => {
@@ -300,11 +311,23 @@ impl State {
     }
 
     pub fn finish(&self) -> Result<(), String> {
-        if self.trials.len() != 81 || self.sutras != Sutras::传入东土 || self.ranks.len() != 5 {
-            return Err("难数、传经或五圣果位尚未圆满".into());
+        if self.trials.len() != 81 {
+            return Err(format!("难簿只有 {} 难，尚不足八十一难", self.trials.len()));
         }
-        if !self.crossed || self.mountain != Mountain::断根 || !self.hoop_released {
-            return Err("尚未过山断火，或紧箍尚未脱落".into());
+        if self.sutras != Sutras::传入东土 {
+            return Err("经书尚未传到东土".into());
+        }
+        if self.ranks.len() != PILGRIMS.len() {
+            return Err("五圣还没有全部受封".into());
+        }
+        if !self.crossed {
+            return Err("取经人还没有翻过火焰山".into());
+        }
+        if self.mountain != Mountain::断根 {
+            return Err("雨水只熄了眼前的火，火焰山的火根仍在".into());
+        }
+        if !self.hoop_released {
+            return Err("悟空的紧箍尚未脱落".into());
         }
         if !self.faces.is_empty() {
             return Err("取经人尚未恢复本来面目".into());

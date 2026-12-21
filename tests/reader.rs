@@ -15,6 +15,14 @@ fn every_scene_and_event_reaches_the_offline_edition() {
     assert_eq!(html.matches("<article ").count(), book.records.len());
     assert_eq!(html.matches(r#"class="scene""#).count(), scenes);
     assert_eq!(html.matches("<code>").count(), events);
+    assert_eq!(html.matches(r#"class="try""#).count(), events);
+    assert_eq!(html.matches(r#"data-caption="删去这步""#).count(), events);
+    for prefix in [r#"data-step=""#, r#"data-where=""#] {
+        for tail in html.split(prefix).skip(1) {
+            let target = tail.split('"').next().unwrap();
+            assert!(html.contains(&format!(r#" id="{target}""#)));
+        }
+    }
     assert_eq!(html.matches("后果 · 第").count(), book.threads().len());
     assert_eq!(html.matches("前因 · 第").count(), book.threads().len());
     assert!(html.contains("第100回 · 第5幕"));

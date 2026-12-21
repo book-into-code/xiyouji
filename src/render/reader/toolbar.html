@@ -21,6 +21,9 @@
         <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>搜索</span>
       </button>
       <i></i>
+      <button id="rehearse" aria-label="试演一幕" title="试演一幕">
+        <svg viewBox="0 0 24 24"><path d="M5 19v-6a5 5 0 0 1 5-5h9m-4-4 4 4-4 4M5 13a5 5 0 0 0 5 5h8"/></svg><span>试演</span>
+      </button>
       <button id="rust" aria-pressed="false" title="对照 Rust 事件" aria-label="对照 Rust 事件">
         <svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg><span>Rust</span>
       </button>
@@ -42,4 +45,38 @@
     <label>字体 <select id="typeface"><option value="song">宋体</option><option value="hei">黑体</option><option value="kai">楷体</option></select></label>
     <small>方向键 ← → 翻回，按 / 搜索全书</small>
   </form>
+</dialog>
+<dialog id="lab" aria-labelledby="lab-title">
+  <header>
+    <button class="close" aria-label="关闭试演">×</button>
+    <h2 id="lab-title">试演一幕</h2>
+    <div class="sample-list" aria-label="试演选段">
+      <button data-step="c27-s5-e3" data-question="若悟空没有离队，后来如何归队？">人物身份</button>
+      <button data-step="c79-s1-e1" data-pick="2" data-question="换了悟空的脸，能使七十二变吗？">法术能力</button>
+      <button data-step="c16-s4-e2" data-pick="2" data-question="若悟空先拿走袈裟，黑熊精还能交还吗？">宝物流转</button>
+      <button data-step="c15-s4-e2" data-question="删掉三根柳叶的伏笔，哪一回会出错？">故事因果</button>
+      <button data-step="c71-s3-e3" data-pick="2" data-question="赛太岁能用假铃放出烟火吗？">真假紫金铃</button>
+      <button data-step="c61-s5-e1" data-question="火已熄，能省去四十九扇吗？">火焰山</button>
+      <button data-step="c98-s5-e1" data-question="不交紫金钵盂，能换回有字经吗？">交钵换经</button>
+    </div>
+  </header>
+  <div class="experiment">
+    <a class="origin"></a>
+    <h3></h3>
+    <div class="variants" aria-label="选择改动"></div>
+    <div class="revision"></div>
+    <div class="flow" aria-live="polite">
+      <div><small>原先</small><strong></strong><span></span></div>
+      <i aria-hidden="true">→</i>
+      <div><small>此步过后</small><strong></strong><span></span></div>
+      <i aria-hidden="true">→</i>
+      <div><small>检查结果</small><strong></strong><span></span></div>
+    </div>
+    <div class="verdict">
+      <strong></strong>
+      <div></div>
+      <a></a>
+    </div>
+    <p class="disclaimer">Rust 在导出时逐项试演。每次只改一条，后文照原顺序重放。通过仅表示现有规则未发现矛盾，正文保持原样。</p>
+  </div>
 </dialog>
